@@ -1,12 +1,12 @@
-import 'package:escooter/features/ride_history/presentation/widgets/error_view.dart';
-import 'package:escooter/features/rides/data/model/ride_model.dart';
-import 'package:escooter/features/rides/presentation/providers/ride_completion_provider.dart';
-import 'package:escooter/features/rides/presentation/providers/ride_provider.dart';
-import 'package:escooter/features/payment/presentation/screen/ride_payment_screen.dart';
-import 'package:escooter/features/rides/presentation/widgets/active_ride_map.dart';
-import 'package:escooter/features/rides/presentation/widgets/ride_bottom_card.dart';
-import 'package:escooter/features/rides/presentation/widgets/ride_timer.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/features/ride_history/presentation/widgets/error_view.dart';
+import 'package:ekrili/features/rides/data/model/ride_model.dart';
+import 'package:ekrili/features/rides/presentation/providers/ride_completion_provider.dart';
+import 'package:ekrili/features/rides/presentation/providers/ride_provider.dart';
+import 'package:ekrili/features/payment/presentation/screen/ride_payment_screen.dart';
+import 'package:ekrili/features/rides/presentation/widgets/active_ride_map.dart';
+import 'package:ekrili/features/rides/presentation/widgets/ride_bottom_card.dart';
+import 'package:ekrili/features/rides/presentation/widgets/ride_timer.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -97,7 +97,7 @@ class NoActiveRideView extends StatelessWidget {
           Icon(
             Icons.electric_scooter_outlined,
             size: 64,
-            color: theme.colorScheme.primary.withOpacity(0.5),
+            color: theme.colorScheme.primary.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 16),
           Text(

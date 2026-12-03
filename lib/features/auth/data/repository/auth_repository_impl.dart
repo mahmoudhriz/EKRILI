@@ -1,16 +1,16 @@
 import 'package:dartz/dartz.dart';
-import 'package:escooter/core/configs/services/storage/storage_service.dart';
-import 'package:escooter/core/error/api_exceptions.dart';
-import 'package:escooter/features/auth/data/models/login_reponse.dart';
-import 'package:escooter/features/auth/data/models/otp_response.dart';
-import 'package:escooter/features/auth/data/sources/auth_service.dart';
-import 'package:escooter/features/auth/domain/entities/create_user_request.dart';
-import 'package:escooter/features/auth/domain/entities/login_request.dart';
-import 'package:escooter/features/auth/domain/entities/verify_otp_response.dart';
-import 'package:escooter/features/auth/domain/repository/auth_repository.dart';
-import 'package:escooter/features/auth/domain/usecases/save_user_usecase.dart';
-import 'package:escooter/features/home/data/model/user_model.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/core/error/api_exceptions.dart';
+import 'package:ekrili/features/auth/data/models/login_reponse.dart';
+import 'package:ekrili/features/auth/data/models/otp_response.dart';
+import 'package:ekrili/features/auth/data/sources/auth_service.dart';
+import 'package:ekrili/features/auth/domain/entities/create_user_request.dart';
+import 'package:ekrili/features/auth/domain/entities/login_request.dart';
+import 'package:ekrili/features/auth/domain/entities/verify_otp_response.dart';
+import 'package:ekrili/features/auth/domain/repository/auth_repository.dart';
+import 'package:ekrili/features/auth/domain/usecases/save_user_usecase.dart';
+import 'package:ekrili/features/home/data/model/user_model.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:injectable/injectable.dart';
 
 @Injectable(as: AuthRepository)
@@ -28,21 +28,10 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final result = await _authApiService.sendOtp(phoneNumber);
 
-      return result.fold(
+      return await result.fold(
         (apiException) => Left(AuthException(apiException.message)),
         (json) {
-          try {
-            // Even if OTP is sent successfully but we got error in response
-            if (json['error'] != null) {
-              return Left(AuthException(json['error']));
-            }
-
-            final otpResponse = OtpResponse.fromJson(json);
-            return Right(otpResponse);
-          } catch (e) {
-            AppLogger.error('Error parsing OTP response: $e');
-            return Left(AuthException('Invalid response format'));
-          }
+          return _parseOtpResponse(json, 'Error parsing OTP response');
         },
       );
     } catch (e) {
@@ -64,12 +53,14 @@ class AuthRepositoryImpl implements AuthRepository {
         otp: otp,
       );
 
-      return result.fold(
+      return await result.fold(
         (apiException) => Left(AuthException(apiException.message)),
         (json) {
           try {
             if (json['error'] != null) {
-              return Left(AuthException(json['error']));
+              return Left(
+                AuthException(_responseError(json, 'OTP verification failed')),
+              );
             }
 
             final verifyOtpResponse = VerifyOtpResponse.fromJson(json);
@@ -88,24 +79,30 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Either<AuthException, String>> registerUser(
-      CreateUserRequest createUserRequest) async {
+    CreateUserRequest createUserRequest,
+  ) async {
     try {
       final result = await _authApiService.registerUser(createUserRequest);
-      return result.fold(
+      return await result.fold(
         (apiException) {
           AppLogger.log(
-              "From auth repository implementation: ${apiException.message}");
+            "From auth repository implementation: ${apiException.message}",
+          );
           AppLogger.error(apiException.message);
           return Left(AuthException(apiException.message));
         },
         (json) {
-          try {
-            AppLogger.log(json['message']);
-            return Right(json['message']);
-          } catch (e) {
-            AppLogger.error('Invalid response');
-            return Left(AuthException('Invalid response'));
+          if (json['error'] != null) {
+            return Left(
+              AuthException(_responseError(json, 'Registration failed')),
+            );
           }
+          final message = json['message'];
+          if (message is String && message.trim().isNotEmpty) {
+            return Right(message);
+          }
+          AppLogger.error('Invalid registration response');
+          return Left(AuthException('Invalid response'));
         },
       );
     } catch (e) {
@@ -144,6 +141,9 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<String, LoginResponse>> login(LoginRequest request) async {
     try {
       final result = await _authApiService.login(request);
+      if (result.token.trim().isEmpty) {
+        return const Left('Invalid login response: missing token');
+      }
       return Right(result);
     } on ApiException catch (e) {
       return Left(e.message);
@@ -156,12 +156,13 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Either<String, UserModel>> getUserProfile(String token) async {
     try {
       final result = await _authApiService.getUserProfile(token);
-      final userData = result['data'] as Map<String, dynamic>;
-      final userDataWithToken = {
-        ...userData,
-        'token': token,
-      };
-      AppLogger.log('User data with token: $userDataWithToken');
+      final data = result['data'];
+      if (data is! Map<String, dynamic>) {
+        return const Left('Invalid user profile response');
+      }
+      final userData = data;
+      final userDataWithToken = {...userData, 'token': token};
+      AppLogger.log('User profile retrieved successfully');
       return Right(UserModel.fromJson(userDataWithToken));
     } on ApiException catch (e) {
       return Left(e.message);
@@ -175,18 +176,18 @@ class AuthRepositoryImpl implements AuthRepository {
     try {
       final result = await _authApiService.loginWithPhone(phoneNumber);
 
-      return result.fold(
-        (apiException) =>
-            Left(apiException.message), // Convert ApiException to String
-        (json) {
-          try {
-            final otpResponse = OtpResponse.fromJson(json);
-            return Right(otpResponse);
-          } catch (e) {
-            return Left('Invalid response format: $e');
-          }
-        },
-      );
+      return await result.fold((apiException) => Left(apiException.message), (
+        json,
+      ) {
+        final otpResult = _parseOtpResponse(
+          json,
+          'Error parsing login OTP response',
+        );
+        return otpResult.fold(
+          (error) => Left(error.message),
+          (response) => Right(response),
+        );
+      });
     } catch (e) {
       return Left('Failed to send OTP: $e');
     }
@@ -205,31 +206,76 @@ class AuthRepositoryImpl implements AuthRepository {
         otp: otp,
       );
 
-      return result.fold(
-        (error) => Left(error.message),
-        (data) {
-          try {
-            if (data['status'] == 'success' && data['data'] != null) {
-              // Extract token from response
-              final token = data['data']['token'];
-              if (token == null) return Left('No token received');
-
-              return Right(LoginResponse(
-                token: token,
-                refreshToken: data['data']['refreshToken'],
-                isNewUser: data['data']['isNewUser'] ?? false,
-              ));
-            }
-            return Left('Invalid response format');
-          } catch (e) {
-            AppLogger.error('Error parsing OTP verification response: $e');
-            return Left('Invalid response format');
+      return await result.fold((error) => Left(error.message), (data) {
+        try {
+          if (data['error'] != null) {
+            return Left(_responseError(data, 'OTP verification failed'));
           }
-        },
-      );
+          final responseData = data['data'];
+          if (data['status'] == 'success' &&
+              responseData is Map<String, dynamic>) {
+            final token = responseData['token'];
+            if (token is! String || token.trim().isEmpty) {
+              return const Left('Invalid response: missing token');
+            }
+            final refreshToken = responseData['refreshToken'];
+            if (refreshToken != null && refreshToken is! String) {
+              return const Left('Invalid response: invalid refresh token');
+            }
+            final isNewUser = responseData['isNewUser'] ?? false;
+            if (isNewUser is! bool) {
+              return const Left('Invalid response: invalid user status');
+            }
+
+            return Right(
+              LoginResponse(
+                token: token,
+                refreshToken: refreshToken is String ? refreshToken : null,
+                isNewUser: isNewUser,
+              ),
+            );
+          }
+          return Left(_responseError(data, 'Invalid response format'));
+        } catch (e) {
+          AppLogger.error('Error parsing OTP verification response: $e');
+          return Left('Invalid response format');
+        }
+      });
     } catch (e) {
       AppLogger.error('Repository error in OTP verification: $e');
       return Left('Unexpected error during verification');
     }
+  }
+
+  Either<AuthException, OtpResponse> _parseOtpResponse(
+    Map<String, dynamic> json,
+    String logContext,
+  ) {
+    if (json['error'] != null) {
+      return Left(AuthException(_responseError(json, 'OTP request failed')));
+    }
+
+    try {
+      final response = OtpResponse.fromJson(json);
+      if (response.verificationId.trim().isEmpty) {
+        return Left(
+          AuthException(_responseError(json, 'Invalid OTP response format')),
+        );
+      }
+      return Right(response);
+    } catch (e) {
+      AppLogger.error('$logContext: $e');
+      return Left(AuthException('Invalid response format'));
+    }
+  }
+
+  String _responseError(Map<String, dynamic> json, String fallback) {
+    final error = json['error'];
+    if (error is String && error.trim().isNotEmpty) return error;
+
+    final message = json['message'];
+    if (message is String && message.trim().isNotEmpty) return message;
+
+    return fallback;
   }
 }

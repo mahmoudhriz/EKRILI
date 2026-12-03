@@ -1,7 +1,7 @@
-import 'package:escooter/core/di/service_locator/service_locator.dart';
-import 'package:escooter/features/wallet/domain/usecases/add_money_usecase.dart';
-import 'package:escooter/features/wallet/domain/usecases/get_balance_usecase.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/core/di/service_locator/service_locator.dart';
+import 'package:ekrili/features/wallet/domain/usecases/add_money_usecase.dart';
+import 'package:ekrili/features/wallet/domain/usecases/get_balance_usecase.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final balanceProvider = AsyncNotifierProvider<BalanceNotifier, double>(() {

@@ -1,5 +1,5 @@
-import 'package:escooter/features/home/domain/entity/scooter/scooter.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/utils/logger.dart';
 
 class Ride {
   final String id;

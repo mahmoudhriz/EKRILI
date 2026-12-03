@@ -1,19 +1,16 @@
 import 'package:dartz/dartz.dart';
-import 'package:escooter/features/rides/data/service/location_service.dart';
-import 'package:escooter/features/rides/domain/repository/ride_repository.dart';
-import 'package:escooter/features/rides/domain/entities/end_ride_request.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/features/rides/data/service/location_service.dart';
+import 'package:ekrili/features/rides/domain/repository/ride_repository.dart';
+import 'package:ekrili/features/rides/domain/entities/end_ride_request.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:injectable/injectable.dart';
-import 'package:escooter/core/usecases/usecase.dart';
+import 'package:ekrili/core/usecases/usecase.dart';
 
 class EndRideParams {
   final String rideId;
   final String scooterId;
 
-  EndRideParams({
-    required this.rideId,
-    required this.scooterId,
-  });
+  EndRideParams({required this.rideId, required this.scooterId});
 }
 
 @injectable
@@ -36,10 +33,7 @@ class EndRideUseCase implements Usecase<void, EndRideParams> {
         endLocation: endLocation,
       );
 
-      return _repository.endRide(
-        params.rideId,
-        request,
-      );
+      return await _repository.endRide(params.rideId, request);
     } catch (e) {
       AppLogger.error('Failed to end ride', error: e);
       return Left('Failed to end ride: $e');

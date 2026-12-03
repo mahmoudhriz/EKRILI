@@ -1,5 +1,5 @@
-import 'package:escooter/features/theme/presentation/providers/theme_provider.dart';
-import 'package:escooter/features/wallet/presentation/providers/balance_provider.dart';
+import 'package:ekrili/features/theme/presentation/providers/theme_provider.dart';
+import 'package:ekrili/features/wallet/presentation/providers/balance_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/balance_card.dart';

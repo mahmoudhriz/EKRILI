@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:escooter/core/configs/services/api/base_api.dart';
-import 'package:escooter/core/configs/services/storage/storage_service.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/core/configs/services/api/base_api.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:http/http.dart' as http;
 import 'package:injectable/injectable.dart';
-import 'package:escooter/core/error/api_exceptions.dart';
+import 'package:ekrili/core/error/api_exceptions.dart';
 
 @injectable
 class ScooterService {

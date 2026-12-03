@@ -103,7 +103,7 @@ class _RideTimerState extends State<RideTimer> {
               ),
             ),
             Text(
-              '﷼${_minuteRate}/min + ﷼${_distanceRate}/km',
+              '﷼$_minuteRate/min + ﷼$_distanceRate/km',
               style: const TextStyle(
                 color: Colors.white70,
                 fontSize: 12,

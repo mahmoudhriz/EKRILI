@@ -1,9 +1,9 @@
-import 'package:escooter/common/router/app_router.dart';
-import 'package:escooter/l10n/app_localizations.dart';
+import 'package:ekrili/common/router/app_router.dart';
+import 'package:ekrili/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:escooter/core/configs/constants/app_localization_constants.dart';
+import 'package:ekrili/core/configs/constants/app_localization_constants.dart';
 
 class AppDrawerItems extends ConsumerWidget {
   const AppDrawerItems({super.key});

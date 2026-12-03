@@ -9,10 +9,14 @@ class OtpResponse {
 
   // Add fromJson factory constructor
   factory OtpResponse.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] is Map<String, dynamic>
+        ? json['data'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+
     return OtpResponse(
-      verificationId: json['data']['verificationId'] as String,
-      message:
-          json['message'] as String? ?? 'Verification code sent successfully',
+      verificationId: data['verificationId']?.toString() ?? '',
+      message: json['message']?.toString() ??
+          'Verification code sent successfully',
     );
   }
 }

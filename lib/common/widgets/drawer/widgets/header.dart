@@ -14,7 +14,7 @@ class AppDrawerHeader extends StatelessWidget {
           end: Alignment.bottomRight,
           colors: [
             theme.colorScheme.primary,
-            theme.colorScheme.primary.withOpacity(0.8),
+            theme.colorScheme.primary.withValues(alpha: 0.8),
           ],
         ),
       ),
@@ -23,8 +23,7 @@ class AppDrawerHeader extends StatelessWidget {
         children: [
           const CircleAvatar(
             radius: 30,
-            backgroundImage:
-                AssetImage('assets/images/profile_placeholder.png'),
+            child: Icon(Icons.person, size: 32),
           ),
           const SizedBox(height: 12),
           Text(
@@ -37,7 +36,7 @@ class AppDrawerHeader extends StatelessWidget {
           Text(
             'john.doe@example.com',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onPrimary.withOpacity(0.8),
+              color: theme.colorScheme.onPrimary.withValues(alpha: 0.8),
             ),
           ),
         ],

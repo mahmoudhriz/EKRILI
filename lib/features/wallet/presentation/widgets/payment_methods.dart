@@ -1,5 +1,5 @@
-import 'package:escooter/core/configs/theme/app_colors.dart';
-import 'package:escooter/l10n/app_localizations.dart';
+import 'package:ekrili/core/configs/theme/app_colors.dart';
+import 'package:ekrili/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -8,7 +8,7 @@ class AppLogger {
       lineLength: 120,
       colors: true,
       printEmojis: true,
-      printTime: true,
+      dateTimeFormat: DateTimeFormat.none,
     ),
     level: Level.debug,
   );
@@ -23,13 +23,13 @@ class AppLogger {
     _logger.d('[$tag] $message');
   }
 
-  static void error(String message,
-      {Object? error, StackTrace? stackTrace, String tag = 'ESCOOTER'}) {
-    _logger.e(
-      '[$tag] $message',
-      error: error,
-      stackTrace: stackTrace,
-    );
+  static void error(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+    String tag = 'ESCOOTER',
+  }) {
+    _logger.e('[$tag] $message', error: error, stackTrace: stackTrace);
   }
 
   static void warning(String message, {String tag = 'ESCOOTER'}) {
@@ -37,15 +37,15 @@ class AppLogger {
   }
 
   static void verbose(String message, {String tag = 'ESCOOTER'}) {
-    _logger.v('[$tag] $message');
+    _logger.t('[$tag] $message');
   }
 
-  static void wtf(String message,
-      {Object? error, StackTrace? stackTrace, String tag = 'ESCOOTER'}) {
-    _logger.wtf(
-      '[$tag] $message',
-      error: error,
-      stackTrace: stackTrace,
-    );
+  static void wtf(
+    String message, {
+    Object? error,
+    StackTrace? stackTrace,
+    String tag = 'ESCOOTER',
+  }) {
+    _logger.f('[$tag] $message', error: error, stackTrace: stackTrace);
   }
 }

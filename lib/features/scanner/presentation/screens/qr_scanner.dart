@@ -1,11 +1,11 @@
-import 'package:escooter/common/router/app_router.dart';
-import 'package:escooter/features/rides/domain/usecases/start_ride_usecase.dart';
-import 'package:escooter/features/rides/presentation/providers/ride_provider.dart';
-import 'package:escooter/features/scanner/presentation/provider/start_ride_provider.dart';
-import 'package:escooter/features/scanner/presentation/widget/manual_entry_form.dart';
-import 'package:escooter/features/scanner/presentation/widget/scanner_controls.dart';
-import 'package:escooter/features/scanner/presentation/widget/screen_overlay.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/common/router/app_router.dart';
+import 'package:ekrili/features/rides/domain/usecases/start_ride_usecase.dart';
+import 'package:ekrili/features/rides/presentation/providers/ride_provider.dart';
+import 'package:ekrili/features/scanner/presentation/provider/start_ride_provider.dart';
+import 'package:ekrili/features/scanner/presentation/widget/manual_entry_form.dart';
+import 'package:ekrili/features/scanner/presentation/widget/scanner_controls.dart';
+import 'package:ekrili/features/scanner/presentation/widget/screen_overlay.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -233,7 +233,7 @@ class _LoadingDialogState extends State<LoadingDialog>
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 16,
               offset: const Offset(0, 8),
             ),

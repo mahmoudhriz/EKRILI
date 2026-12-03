@@ -4,10 +4,7 @@ import 'package:geolocator/geolocator.dart';
 class LocationPermissionHandler extends StatefulWidget {
   final Widget child;
 
-  const LocationPermissionHandler({
-    super.key,
-    required this.child,
-  });
+  const LocationPermissionHandler({super.key, required this.child});
 
   @override
   State<LocationPermissionHandler> createState() =>
@@ -21,11 +18,13 @@ class _LocationPermissionHandlerState extends State<LocationPermissionHandler> {
 
     // Test if location services are enabled.
     serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!mounted) return false;
     if (!serviceEnabled) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'Location services are disabled. Please enable the services'),
+            'Location services are disabled. Please enable the services',
+          ),
           duration: Duration(seconds: 3),
         ),
       );
@@ -33,8 +32,10 @@ class _LocationPermissionHandlerState extends State<LocationPermissionHandler> {
     }
 
     permission = await Geolocator.checkPermission();
+    if (!mounted) return false;
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
+      if (!mounted) return false;
       if (permission == LocationPermission.denied) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -50,7 +51,8 @@ class _LocationPermissionHandlerState extends State<LocationPermissionHandler> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-              'Location permissions are permanently denied, we cannot request permissions.'),
+            'Location permissions are permanently denied, we cannot request permissions.',
+          ),
           duration: Duration(seconds: 3),
         ),
       );
@@ -83,18 +85,11 @@ class _LocationPermissionHandlerState extends State<LocationPermissionHandler> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.location_off,
-                  size: 64,
-                  color: Colors.red,
-                ),
+                const Icon(Icons.location_off, size: 64, color: Colors.red),
                 const SizedBox(height: 16),
                 const Text(
                   'Location Permission Required',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 const Text(

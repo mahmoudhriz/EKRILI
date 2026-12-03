@@ -1,7 +1,7 @@
-import 'package:escooter/core/di/service_locator/service_locator.dart';
-import 'package:escooter/features/home/domain/entity/scooter/scooter.dart';
-import 'package:escooter/features/home/domain/repository/scooter_repository.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/core/di/service_locator/service_locator.dart';
+import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/features/home/domain/repository/scooter_repository.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'scooter_provider.g.dart';

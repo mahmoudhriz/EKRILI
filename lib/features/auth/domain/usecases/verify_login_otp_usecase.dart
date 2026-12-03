@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:escooter/core/configs/services/storage/storage_service.dart';
-import 'package:escooter/core/usecases/usecase.dart' show Usecase;
-import 'package:escooter/features/auth/domain/entities/verify_otp_params.dart';
-import 'package:escooter/features/auth/domain/repository/auth_repository.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/core/usecases/usecase.dart' show Usecase;
+import 'package:ekrili/features/auth/domain/entities/verify_otp_params.dart';
+import 'package:ekrili/features/auth/domain/repository/auth_repository.dart';
 import 'package:injectable/injectable.dart';
 
 @injectable
@@ -27,23 +27,22 @@ class VerifyLoginOtpUseCase
         otp: params.otp,
       );
 
-      return verifyResult.fold(
-        (failure) => Left(failure),
-        (loginResponse) async {
-          // Get user profile using the token
-          final profileResult =
-              await _repository.getUserProfile(loginResponse.token);
+      return await verifyResult.fold((failure) => Left(failure), (
+        loginResponse,
+      ) async {
+        // Get user profile using the token
+        final profileResult = await _repository.getUserProfile(
+          loginResponse.token,
+        );
 
-          return profileResult.fold(
-            (failure) => Left(failure),
-            (userProfile) async {
-              // Save the complete user profile (with token)
-              await _storageService.saveUser(userProfile);
-              return const Right(null);
-            },
-          );
-        },
-      );
+        return profileResult.fold((failure) => Left(failure), (
+          userProfile,
+        ) async {
+          // Save the complete user profile (with token)
+          await _storageService.saveUser(userProfile);
+          return const Right(null);
+        });
+      });
     } catch (e) {
       return Left('Verification failed: $e');
     }

@@ -1,8 +1,8 @@
 import 'package:dartz/dartz.dart';
-import 'package:escooter/core/usecases/usecase.dart';
-import 'package:escooter/features/auth/data/models/otp_response.dart';
-import 'package:escooter/features/auth/domain/entities/login_request.dart';
-import 'package:escooter/features/auth/domain/repository/auth_repository.dart';
+import 'package:ekrili/core/usecases/usecase.dart';
+import 'package:ekrili/features/auth/data/models/otp_response.dart';
+import 'package:ekrili/features/auth/domain/entities/login_request.dart';
+import 'package:ekrili/features/auth/domain/repository/auth_repository.dart';
 import 'package:injectable/injectable.dart';
 
 @injectable
@@ -22,7 +22,7 @@ class LoginUseCase
       // Send OTP to the phone number instead of credential-based login
       final result = await _repository.sendOtp(params.phoneNumber);
 
-      return result.fold(
+      return await result.fold(
         (failure) => Left(failure.message),
         (otpResponse) => Right(otpResponse),
       );

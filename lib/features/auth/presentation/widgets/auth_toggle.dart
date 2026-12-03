@@ -1,5 +1,5 @@
-import 'package:escooter/features/auth/presentation/providers/auth_providers.dart';
-import 'package:escooter/features/auth/presentation/widgets/toggle_button.dart';
+import 'package:ekrili/features/auth/presentation/providers/auth_providers.dart';
+import 'package:ekrili/features/auth/presentation/widgets/toggle_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,16 +20,17 @@ class AuthToggle extends ConsumerWidget {
         children: [
           Expanded(
             child: ToggleButton(
-                text: 'Login',
-                isSelected: authMode == AuthMode.login,
-                onTap: () {
-                  ref.read(authModeProvider.notifier).state = AuthMode.login;
-                  onModeChanged();
-                }),
+              text: 'Connexion',
+              isSelected: authMode == AuthMode.login,
+              onTap: () {
+                ref.read(authModeProvider.notifier).state = AuthMode.login;
+                onModeChanged();
+              },
+            ),
           ),
           Expanded(
             child: ToggleButton(
-              text: 'Register',
+              text: 'Inscription',
               isSelected: authMode == AuthMode.register,
               onTap: () {
                 ref.read(authModeProvider.notifier).state = AuthMode.register;

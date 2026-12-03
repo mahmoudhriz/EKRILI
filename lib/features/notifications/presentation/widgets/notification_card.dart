@@ -1,5 +1,5 @@
-import 'package:escooter/core/configs/theme/app_colors.dart';
-import 'package:escooter/features/notifications/data/models/notifications_model.dart';
+import 'package:ekrili/core/configs/theme/app_colors.dart';
+import 'package:ekrili/features/notifications/data/models/notifications_model.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -44,7 +44,7 @@ class NotificationCard extends StatelessWidget {
           color: AppColors.backgroundColor,
           border: Border(
             bottom: BorderSide(
-              color: theme.dividerColor.withOpacity(0.1),
+              color: theme.dividerColor.withValues(alpha: 0.1),
             ),
           ),
         ),
@@ -54,7 +54,7 @@ class NotificationCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withOpacity(0.1),
+                color: theme.colorScheme.primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: _getIcon(),
@@ -75,14 +75,14 @@ class NotificationCard extends StatelessWidget {
                     description,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color:
-                          theme.textTheme.bodyMedium?.color?.withOpacity(0.7),
+                          theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.7),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     _formatTimestamp(timestamp),
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.textTheme.bodySmall?.color?.withOpacity(0.5),
+                      color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.5),
                     ),
                   ),
                 ],

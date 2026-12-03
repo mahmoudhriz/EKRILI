@@ -1,9 +1,9 @@
-import 'package:escooter/features/rides/presentation/providers/scooter_location_provider.dart';
+import 'package:ekrili/features/rides/presentation/providers/scooter_location_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:escooter/features/home/presentation/provider/location_provider.dart';
+import 'package:ekrili/features/home/presentation/provider/location_provider.dart';
 
 class ActiveRideMap extends ConsumerStatefulWidget {
   final String scooterId;
@@ -44,15 +44,15 @@ class _ActiveRideMapState extends ConsumerState<ActiveRideMap> {
         return FlutterMap(
           mapController: _mapController,
           options: MapOptions(
-            center: userLatLng,
-            zoom: 16.0,
+            initialCenter: userLatLng,
+            initialZoom: 16.0,
             maxZoom: 18,
             minZoom: 3,
           ),
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.escooter',
+              userAgentPackageName: 'com.example.ekrili',
             ),
             MarkerLayer(
               markers: [
@@ -145,8 +145,7 @@ class _ActiveRideMapState extends ConsumerState<ActiveRideMap> {
 class ScooterLocationStatus extends ConsumerWidget {
   final String scooterId;
 
-  const ScooterLocationStatus({Key? key, required this.scooterId})
-      : super(key: key);
+  const ScooterLocationStatus({super.key, required this.scooterId});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

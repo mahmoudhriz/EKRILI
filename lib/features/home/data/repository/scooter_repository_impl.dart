@@ -1,7 +1,7 @@
 import 'package:dartz/dartz.dart';
-import 'package:escooter/features/home/data/service/scooter_service.dart';
-import 'package:escooter/features/home/domain/entity/scooter/scooter.dart';
-import 'package:escooter/features/home/domain/repository/scooter_repository.dart';
+import 'package:ekrili/features/home/data/service/scooter_service.dart';
+import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/features/home/domain/repository/scooter_repository.dart';
 import 'package:injectable/injectable.dart';
 
 @Injectable(as: ScooterRepository)

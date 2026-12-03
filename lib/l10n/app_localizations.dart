@@ -1,7 +1,7 @@
-import 'package:escooter/core/locale/providers/data/locale_data.dart';
+import 'package:ekrili/core/locale/providers/data/locale_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:escooter/core/configs/constants/app_localization_constants.dart';
+import 'package:ekrili/core/configs/constants/app_localization_constants.dart';
 
 final appLocalizationsProvider = Provider<AppLocalizations>((ref) {
   final locale = ref.watch(localeProvider);

@@ -1,7 +1,7 @@
-import 'package:escooter/core/configs/theme/app_colors.dart';
-import 'package:escooter/features/notifications/data/models/notifications_model.dart';
-import 'package:escooter/features/notifications/presentation/widgets/notification_card.dart';
-import 'package:escooter/features/notifications/presentation/widgets/notification_filter.dart';
+import 'package:ekrili/core/configs/theme/app_colors.dart';
+import 'package:ekrili/features/notifications/data/models/notifications_model.dart';
+import 'package:ekrili/features/notifications/presentation/widgets/notification_card.dart';
+import 'package:ekrili/features/notifications/presentation/widgets/notification_filter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

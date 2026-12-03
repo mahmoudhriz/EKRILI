@@ -1,5 +1,5 @@
 // lib/core/configs/api_config.dart
-import 'package:escooter/core/configs/services/api/base_api.dart';
+import 'package:ekrili/core/configs/services/api/base_api.dart';
 
 class AuthApiEndpoints {
   static String get _baseUrl => BaseApi.baseUrl;

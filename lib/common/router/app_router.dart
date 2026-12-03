@@ -1,24 +1,28 @@
-import 'package:escooter/core/configs/services/storage/storage_service.dart';
-import 'package:escooter/core/di/service_locator/service_locator.dart';
-import 'package:escooter/features/auth/presentation/providers/auth_shell_check.dart';
-// import 'package:escooter/main.dart';
-import 'package:escooter/features/auth/presentation/screens/auth_screen.dart';
-import 'package:escooter/features/auth/presentation/screens/login_otp_verification_screen.dart';
-import 'package:escooter/features/auth/presentation/screens/otp_verification_screen.dart';
-import 'package:escooter/features/home/presentation/screens/home_screen.dart';
-// import 'package:escooter/presentation/auth/signup.dart';
-import 'package:escooter/features/onboarding/presentation/welcome_screen.dart';
-import 'package:escooter/features/profile/presentation/screens/profile_screen.dart';
-import 'package:escooter/features/ride_history/presentation/screen/ride_history_screen.dart';
-import 'package:escooter/features/rides/data/model/ride_model.dart';
-import 'package:escooter/features/rides/presentation/screens/active_ride_screen.dart';
-import 'package:escooter/features/payment/presentation/screen/ride_payment_screen.dart';
-import 'package:escooter/features/scanner/presentation/screens/qr_scanner.dart';
-import 'package:escooter/features/wallet/presentation/screens/wallet_screen.dart';
-import 'package:escooter/main.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/core/di/service_locator/service_locator.dart';
+import 'package:ekrili/features/auth/presentation/providers/auth_shell_check.dart';
+import 'package:ekrili/features/auth/presentation/screens/auth_screen.dart';
+import 'package:ekrili/features/auth/presentation/screens/login_otp_verification_screen.dart';
+import 'package:ekrili/features/auth/presentation/screens/otp_verification_screen.dart';
+import 'package:ekrili/features/marketplace/presentation/screens/marketplace_home_screen.dart';
+import 'package:ekrili/features/marketplace/presentation/screens/marketplace_flow_screens.dart';
+import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/features/onboarding/presentation/welcome_screen.dart';
+import 'package:ekrili/features/profile/presentation/screens/profile_screen.dart';
+import 'package:ekrili/features/ride_history/presentation/screen/ride_history_screen.dart';
+import 'package:ekrili/features/rides/data/model/ride_model.dart';
+import 'package:ekrili/features/rides/presentation/screens/active_ride_screen.dart';
+import 'package:ekrili/features/payment/presentation/screen/ride_payment_screen.dart';
+import 'package:ekrili/features/scanner/presentation/screens/qr_scanner.dart';
+import 'package:ekrili/features/wallet/presentation/screens/wallet_screen.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+export 'package:ekrili/common/extensions/router_auth_extension.dart';
+
+/// Clé de navigation globale utilisée par GoRouter.
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 class AppPaths {
   static const String splash = '/';
@@ -52,7 +56,7 @@ class AppRouter {
 
       // Initial app load
       if (isSplashRoute) {
-        return isLoggedIn ? AppPaths.home : AppPaths.auth;
+        return isLoggedIn ? AppPaths.home : null;
       }
 
       // Auth flow protection
@@ -68,7 +72,100 @@ class AppRouter {
       ),
       GoRoute(
         path: AppPaths.home,
-        builder: (context, state) => const HomeScreen(),
+        builder: (context, state) => const MarketplaceHomeScreen(),
+      ),
+      GoRoute(
+        path: MarketplacePaths.listing,
+        builder: (context, state) {
+          final scooter = state.extra;
+          if (scooter is! Scooter) {
+            return const _MissingListingScreen();
+          }
+          return ListingDetailScreen(scooter: scooter);
+        },
+      ),
+      GoRoute(
+        path: MarketplacePaths.booking,
+        builder: (context, state) {
+          final scooter = state.extra;
+          if (scooter is! Scooter) {
+            return const _MissingListingScreen();
+          }
+          return BookingSlotScreen(scooter: scooter);
+        },
+      ),
+      GoRoute(
+        path: MarketplacePaths.bookingSent,
+        builder: (context, state) {
+          final scooter = state.extra;
+          if (scooter is! Scooter) {
+            return const _MissingListingScreen();
+          }
+          return BookingSentScreen(scooter: scooter);
+        },
+      ),
+      GoRoute(
+        path: MarketplacePaths.owner,
+        builder: (context, state) {
+          final scooter = state.extra;
+          if (scooter is! Scooter) {
+            return const _MissingListingScreen();
+          }
+          return OwnerDashboardScreen(scooter: scooter);
+        },
+      ),
+      GoRoute(
+        path: MarketplacePaths.handover,
+        builder: (context, state) {
+          final scooter = state.extra;
+          if (scooter is! Scooter) {
+            return const _MissingListingScreen();
+          }
+          return VehicleHandoverScreen(scooter: scooter);
+        },
+      ),
+      GoRoute(
+        path: MarketplacePaths.contract,
+        builder: (context, state) {
+          final scooter = state.extra;
+          if (scooter is! Scooter) {
+            return const _MissingListingScreen();
+          }
+          return RentalContractScreen(scooter: scooter);
+        },
+      ),
+      GoRoute(
+        path: MarketplacePaths.active,
+        builder: (context, state) {
+          final scooter = state.extra;
+          if (scooter is! Scooter) {
+            return const _MissingListingScreen();
+          }
+          return RentalInProgressScreen(scooter: scooter);
+        },
+      ),
+      GoRoute(
+        path: MarketplacePaths.rentalReturn,
+        builder: (context, state) {
+          final scooter = state.extra;
+          if (scooter is! Scooter) {
+            return const _MissingListingScreen();
+          }
+          return RentalReturnScreen(scooter: scooter);
+        },
+      ),
+      GoRoute(
+        path: MarketplacePaths.publish,
+        builder: (context, state) {
+          final scooter = state.extra;
+          return PublishListingScreen(
+            scooter: scooter is Scooter ? scooter : null,
+          );
+        },
+      ),
+      GoRoute(
+        path: MarketplacePaths.admin,
+        builder: (context, state) => const MarketplaceAdminScreen(),
       ),
       GoRoute(
         path: AppPaths.scanner,
@@ -83,15 +180,14 @@ class AppRouter {
             builder: (context, state) {
               final params = state.extra;
               AppLogger.log(
-                  'OTP Route Params: ${params?.runtimeType}, value: $params');
+                'OTP Route Params: ${params?.runtimeType}, value: $params',
+              );
 
               // Add null check
               if (params == null) {
                 // Handle the case when no params are provided
                 return const Scaffold(
-                  body: Center(
-                    child: Text('Missing verification parameters'),
-                  ),
+                  body: Center(child: Text('Missing verification parameters')),
                 );
               }
 
@@ -111,22 +207,23 @@ class AppRouter {
 
                 return OtpVerificationScreen(
                   phoneNumber: phoneNumber,
-                  verificationId: verificationId!,
+                  verificationId: verificationId ?? '',
                 );
               } catch (e) {
                 AppLogger.error('Error parsing OTP route parameters: $e');
-                return Scaffold(
-                  body: Center(
-                    child: Text('Error: $e'),
-                  ),
-                );
+                return Scaffold(body: Center(child: Text('Error: $e')));
               }
             },
           ),
           GoRoute(
             path: 'login-otp',
             builder: (context, state) {
-              final params = state.extra as Map<String, dynamic>;
+              final params = state.extra;
+              if (params is! Map<String, dynamic>) {
+                return const Scaffold(
+                  body: Center(child: Text('Missing verification parameters')),
+                );
+              }
               return LoginOtpVerificationScreen(
                 phoneNumber: params['phoneNumber'].toString(),
                 verificationId: params['verificationId'].toString(),
@@ -152,10 +249,15 @@ class AppRouter {
         builder: (context, state) => const ProfilePage(),
       ),
       GoRoute(
-        path: '/ride-payment',
+        path: AppPaths.ridePayment,
         builder: (context, state) {
           AppLogger.log('Building RidePaymentScreen');
-          final ride = state.extra as Ride;
+          final ride = state.extra;
+          if (ride is! Ride) {
+            return const Scaffold(
+              body: Center(child: Text('Missing ride information')),
+            );
+          }
           return RidePaymentScreen(ride: ride);
         },
       ),
@@ -166,14 +268,11 @@ class AppRouter {
   static AuthNotifier get getAuthNotifier => authNotifier;
 }
 
-extension RouterExtension on BuildContext {
-  void authenticateAndRedirect() {
-    AppRouter.authNotifier.setAuthenticated(true);
-    go(AppPaths.home);
-  }
+class _MissingListingScreen extends StatelessWidget {
+  const _MissingListingScreen();
 
-  void logout() {
-    AppRouter.authNotifier.setAuthenticated(false);
-    go(AppPaths.auth);
-  }
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    body: Center(child: Text('Informations du véhicule indisponibles.')),
+  );
 }

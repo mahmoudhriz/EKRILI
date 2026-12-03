@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:escooter/core/configs/services/api/base_api.dart';
+import 'package:ekrili/core/configs/services/api/base_api.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// import 'package:escooter/utils/logger.dart';
+// import 'package:ekrili/utils/logger.dart';
 
 class ScooterLocation {
   final double latitude;

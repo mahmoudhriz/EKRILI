@@ -1,14 +1,14 @@
-import 'package:escooter/common/router/app_router.dart';
-import 'package:escooter/core/configs/theme/app_colors.dart';
-import 'package:escooter/features/home/domain/entity/scooter/scooter.dart';
-import 'package:escooter/features/home/presentation/provider/scooter_provider.dart';
-import 'package:escooter/features/rides/presentation/providers/ride_provider.dart';
-import 'package:escooter/features/theme/presentation/providers/theme_provider.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/common/router/app_router.dart';
+import 'package:ekrili/core/configs/theme/app_colors.dart';
+import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/features/home/presentation/provider/scooter_provider.dart';
+import 'package:ekrili/features/rides/presentation/providers/ride_provider.dart';
+import 'package:ekrili/features/theme/presentation/providers/theme_provider.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:escooter/features/wallet/presentation/providers/balance_provider.dart';
+import 'package:ekrili/features/wallet/presentation/providers/balance_provider.dart';
 import 'package:go_router/go_router.dart';
 
 import '../provider/location_provider.dart';
@@ -62,7 +62,7 @@ class BottomSheetContent extends ConsumerWidget {
                         return '${completedRides.length}';
                       },
                       loading: () => '-',
-                      error: (_, __) => '-',
+                      error: (_, _) => '-',
                     ),
                     icon: Icons.history,
                     isDark: isDarkMode,
@@ -73,7 +73,7 @@ class BottomSheetContent extends ConsumerWidget {
                     value: balanceAsync.when(
                       data: (balance) => '﷼${balance.toStringAsFixed(2)}',
                       loading: () => '-',
-                      error: (_, __) => '-',
+                      error: (_, _) => '-',
                     ),
                     icon: Icons.account_balance_wallet,
                     isDark: isDarkMode,
@@ -92,7 +92,7 @@ class BottomSheetContent extends ConsumerWidget {
                         return '﷼${totalCost.toStringAsFixed(2)}';
                       },
                       loading: () => '-',
-                      error: (_, __) => '-',
+                      error: (_, _) => '-',
                     ),
                     icon: Icons.payments_outlined,
                     isDark: isDarkMode,
@@ -193,11 +193,11 @@ class BottomSheetContent extends ConsumerWidget {
                   },
                   loading: () =>
                       const Center(child: CircularProgressIndicator()),
-                  error: (_, __) => const Text('Unable to get location'),
+                  error: (_, _) => const Text('Unable to get location'),
                 );
               },
               loading: () => Center(child: const CircularProgressIndicator()),
-              error: (_, __) => const Text('Error loading scooters'),
+              error: (_, _) => const Text('Error loading scooters'),
             ),
           ],
         ),

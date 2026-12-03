@@ -1,8 +1,8 @@
-import 'package:escooter/core/configs/theme/app_colors.dart';
-import 'package:escooter/features/payment/domain/entities/promo_code.dart';
-import 'package:escooter/features/payment/presentation/providers/promo_provider.dart';
+import 'package:ekrili/core/configs/theme/app_colors.dart';
+import 'package:ekrili/features/payment/domain/entities/promo_code.dart';
+import 'package:ekrili/features/payment/presentation/providers/promo_provider.dart';
 import 'package:flutter/material.dart';
-import 'package:escooter/features/rides/data/model/ride_model.dart';
+import 'package:ekrili/features/rides/data/model/ride_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class RidePaymentScreen extends ConsumerStatefulWidget {
@@ -82,7 +82,7 @@ class _RidePaymentScreenState extends ConsumerState<RidePaymentScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                   side: BorderSide(
-                    color: colorScheme.outline.withOpacity(0.2),
+                    color: colorScheme.outline.withValues(alpha: 0.2),
                     width: 1.5,
                   ),
                 ),
@@ -157,7 +157,7 @@ class _RidePaymentScreenState extends ConsumerState<RidePaymentScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                   side: BorderSide(
-                    color: colorScheme.outline.withOpacity(0.2),
+                    color: colorScheme.outline.withValues(alpha: 0.2),
                     width: 1.5,
                   ),
                 ),
@@ -183,7 +183,7 @@ class _RidePaymentScreenState extends ConsumerState<RidePaymentScreen> {
                               decoration: InputDecoration(
                                 hintText: 'Enter code',
                                 hintStyle: textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurface.withOpacity(0.5),
+                                  color: colorScheme.onSurface.withValues(alpha: 0.5),
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -287,8 +287,7 @@ class _PaymentButton extends StatelessWidget {
     required this.text,
     required this.onPressed,
     required this.textTheme,
-    Key? key,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

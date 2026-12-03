@@ -1,6 +1,6 @@
 import 'package:dartz/dartz.dart';
-import 'package:escooter/core/usecases/usecase.dart';
-import 'package:escooter/features/auth/domain/repository/auth_repository.dart';
+import 'package:ekrili/core/usecases/usecase.dart';
+import 'package:ekrili/features/auth/domain/repository/auth_repository.dart';
 import 'package:injectable/injectable.dart';
 
 @injectable

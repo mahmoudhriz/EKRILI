@@ -1,7 +1,6 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:escooter/core/di/service_locator/service_locator.dart';
-import 'package:escooter/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/core/di/service_locator/service_locator.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 
 part 'user_stats_provider.g.dart';
 

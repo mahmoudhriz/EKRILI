@@ -1,6 +1,6 @@
 // lib/core/di/service_locator.dart
-import 'package:escooter/core/di/service_locator/service_locator.config.dart';
-import 'package:escooter/features/auth/data/sources/auth_service.dart';
+import 'package:ekrili/core/di/service_locator/service_locator.config.dart';
+import 'package:ekrili/features/auth/data/sources/auth_service.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:escooter/common/router/app_router.dart';
-import 'package:escooter/core/di/service_locator/service_locator.dart';
-import 'package:escooter/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/common/router/app_router.dart';
+import 'package:ekrili/core/di/service_locator/service_locator.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 
 extension RouterExtension on BuildContext {
   void authenticateAndRedirect() async {

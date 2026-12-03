@@ -1,10 +1,10 @@
-import 'package:escooter/features/ride_history/presentation/widgets/error_view.dart';
-import 'package:escooter/features/ride_history/presentation/widgets/ride_history_card.dart';
-import 'package:escooter/features/rides/presentation/providers/ride_provider.dart';
-import 'package:escooter/features/theme/presentation/providers/theme_provider.dart';
+import 'package:ekrili/features/ride_history/presentation/widgets/error_view.dart';
+import 'package:ekrili/features/ride_history/presentation/widgets/ride_history_card.dart';
+import 'package:ekrili/features/rides/presentation/providers/ride_provider.dart';
+import 'package:ekrili/features/theme/presentation/providers/theme_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:escooter/features/ride_history/presentation/widgets/stats_card.dart';
+import 'package:ekrili/features/ride_history/presentation/widgets/stats_card.dart';
 
 class RideHistoryScreen extends ConsumerWidget {
   const RideHistoryScreen({super.key});

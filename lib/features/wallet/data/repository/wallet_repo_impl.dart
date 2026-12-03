@@ -1,6 +1,6 @@
-import 'package:escooter/core/error/api_exceptions.dart';
-import 'package:escooter/features/wallet/data/service/wallet_service.dart';
-import 'package:escooter/features/wallet/domain/repository/wallet_repository.dart';
+import 'package:ekrili/core/error/api_exceptions.dart';
+import 'package:ekrili/features/wallet/data/service/wallet_service.dart';
+import 'package:ekrili/features/wallet/domain/repository/wallet_repository.dart';
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 

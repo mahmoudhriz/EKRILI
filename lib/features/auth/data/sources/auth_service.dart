@@ -1,13 +1,13 @@
 import 'dart:convert';
 
 import 'package:dartz/dartz.dart';
-import 'package:escooter/core/configs/services/api/base_api.dart';
-import 'package:escooter/core/configs/services/api/base_api_config.dart';
-import 'package:escooter/core/error/api_exceptions.dart';
-import 'package:escooter/features/auth/data/models/login_reponse.dart';
-import 'package:escooter/features/auth/domain/entities/create_user_request.dart';
-import 'package:escooter/features/auth/domain/entities/login_request.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/core/configs/services/api/base_api.dart';
+import 'package:ekrili/core/configs/services/api/base_api_config.dart';
+import 'package:ekrili/core/error/api_exceptions.dart';
+import 'package:ekrili/features/auth/data/models/login_reponse.dart';
+import 'package:ekrili/features/auth/domain/entities/create_user_request.dart';
+import 'package:ekrili/features/auth/domain/entities/login_request.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:http/http.dart' as http;
 import 'package:injectable/injectable.dart';
 

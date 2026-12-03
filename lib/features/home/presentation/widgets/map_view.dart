@@ -1,6 +1,6 @@
-import 'package:escooter/features/home/presentation/provider/location_provider.dart';
-import 'package:escooter/features/home/presentation/provider/scooter_provider.dart';
-import 'package:escooter/features/home/presentation/widgets/location_permission_handler.dart';
+import 'package:ekrili/features/home/presentation/provider/location_provider.dart';
+import 'package:ekrili/features/home/presentation/provider/scooter_provider.dart';
+import 'package:ekrili/features/home/presentation/widgets/location_permission_handler.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
@@ -146,15 +146,15 @@ class _MapViewState extends ConsumerState<MapView> {
         return FlutterMap(
           mapController: mapController,
           options: MapOptions(
-            center: userLatLng,
-            zoom: 15.0,
+            initialCenter: userLatLng,
+            initialZoom: 15.0,
             maxZoom: 18,
             minZoom: 3,
           ),
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.escooter',
+              userAgentPackageName: 'com.example.ekrili',
             ),
             MarkerLayer(
               markers: [userMarker, ...scooterMarkers], // Combined markers

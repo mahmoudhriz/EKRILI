@@ -1,4 +1,4 @@
-import 'package:escooter/common/widgets/drawer/widgets/drawer_items.dart';
+import 'package:ekrili/common/widgets/drawer/widgets/drawer_items.dart';
 import 'package:flutter/material.dart';
 
 class AppDrawer extends StatelessWidget {

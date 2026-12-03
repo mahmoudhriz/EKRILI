@@ -1,10 +1,10 @@
-import 'package:escooter/common/router/app_router.dart';
-import 'package:escooter/core/configs/constants/app_localization_constants.dart';
-import 'package:escooter/core/configs/theme/app_colors.dart';
-import 'package:escooter/core/locale/providers/data/locale_data.dart';
-import 'package:escooter/features/profile/presentation/provider/user_provider.dart';
-import 'package:escooter/features/theme/presentation/providers/theme_provider.dart';
-import 'package:escooter/l10n/app_localizations.dart';
+import 'package:ekrili/common/router/app_router.dart';
+import 'package:ekrili/core/configs/constants/app_localization_constants.dart';
+import 'package:ekrili/core/configs/theme/app_colors.dart';
+import 'package:ekrili/core/locale/providers/data/locale_data.dart';
+import 'package:ekrili/features/profile/presentation/provider/user_provider.dart';
+import 'package:ekrili/features/theme/presentation/providers/theme_provider.dart';
+import 'package:ekrili/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

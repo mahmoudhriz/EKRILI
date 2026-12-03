@@ -1,6 +1,6 @@
-import 'package:escooter/core/configs/constants/shared_prefs_constants.dart';
-import 'package:escooter/features/home/data/model/user_model.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/core/configs/constants/shared_prefs_constants.dart';
+import 'package:ekrili/features/home/data/model/user_model.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:injectable/injectable.dart';

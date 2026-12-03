@@ -1,16 +1,16 @@
 import 'dart:convert';
 
-import 'package:escooter/core/configs/services/api/base_api.dart';
-// import 'package:escooter/features/rides/data/model/ride_model.dart';
-import 'package:escooter/features/rides/domain/entities/end_ride_request.dart';
-import 'package:escooter/features/rides/domain/entities/start_ride_request.dart';
-// import 'package:escooter/main.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/core/configs/services/api/base_api.dart';
+// import 'package:ekrili/features/rides/data/model/ride_model.dart';
+import 'package:ekrili/features/rides/domain/entities/end_ride_request.dart';
+import 'package:ekrili/features/rides/domain/entities/start_ride_request.dart';
+// import 'package:ekrili/main.dart';
+import 'package:ekrili/utils/logger.dart';
 // import 'package:flutter/src/widgets/framework.dart';
 import 'package:http/http.dart' as http;
 import 'package:injectable/injectable.dart';
-import 'package:escooter/core/error/api_exceptions.dart';
-import 'package:escooter/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/core/error/api_exceptions.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 
 @injectable
 class RideService {

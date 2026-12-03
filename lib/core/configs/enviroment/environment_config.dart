@@ -8,7 +8,7 @@ class EnvConfig {
   static String get apiPaymentUrl =>
       dotenv.get('API_PAYMENT_URL', fallback: 'http://10.0.2.2:8083/api');
   static String get socketBaseScooterUrl =>
-      dotenv.get('WSS_SCOOTER_URL', fallback: 'http://10.0.2.2:8083/api');
+      dotenv.get('WSS_SCOOTER_URL', fallback: 'ws://10.0.2.2:8080/api');
   static String get apiPromoService =>
-      dotenv.get('API_PROMO_URL', fallback: 'http://10.0.2.2:8083/api');
+      dotenv.get('API_PROMO_URL', fallback: 'http://10.0.2.2:8084/api');
 }

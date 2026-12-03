@@ -1,6 +1,6 @@
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
-import 'package:escooter/core/configs/theme/app_colors.dart';
+import 'package:ekrili/core/configs/theme/app_colors.dart';
 
 class AppTheme {
   static TextTheme _buildTextTheme(TextTheme base, Color textColor) {
@@ -60,7 +60,7 @@ class AppTheme {
         foregroundColor: Colors.black,
         elevation: 0,
       ),
-      cardTheme: const CardTheme(
+      cardTheme: const CardThemeData(
         color: Colors.white,
         elevation: 2,
       ),
@@ -91,7 +91,7 @@ class AppTheme {
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: Colors.grey[900] ?? Colors.black,
         elevation: 2,
       ),

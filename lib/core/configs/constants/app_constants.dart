@@ -1,4 +1,4 @@
 class AppConstants {
-  static const String packageName = 'Fcom.example.escooter';
-  static const String DEBUG_TAG = "ESCOOTER";
+  static const String packageName = 'com.example.ekrili';
+  static const String debugTag = 'EKRILI';
 }

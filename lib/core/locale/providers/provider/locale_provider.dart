@@ -1,4 +1,4 @@
-import 'package:escooter/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 

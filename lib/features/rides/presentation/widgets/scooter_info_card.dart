@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:escooter/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
 
 class ScooterInfoCard extends StatelessWidget {
   final Scooter scooter;

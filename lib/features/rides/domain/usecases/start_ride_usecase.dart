@@ -1,9 +1,9 @@
 import 'package:dartz/dartz.dart';
-import 'package:escooter/features/rides/data/service/location_service.dart';
-import 'package:escooter/features/rides/domain/repository/ride_repository.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/features/rides/data/service/location_service.dart';
+import 'package:ekrili/features/rides/domain/repository/ride_repository.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:injectable/injectable.dart';
-import 'package:escooter/core/usecases/usecase.dart';
+import 'package:ekrili/core/usecases/usecase.dart';
 
 class StartRideParams {
   final String scooterId;
@@ -24,7 +24,7 @@ class StartRideUseCase implements Usecase<void, StartRideParams> {
       final position = await _locationService.getCurrentLocation();
       final location = '${position.latitude},${position.longitude}';
       AppLogger.log('${position.latitude},${position.longitude}');
-      return _repository.startRide(params!.scooterId, location);
+      return await _repository.startRide(params!.scooterId, location);
     } catch (e) {
       return Left('Failed to get location: $e');
     }

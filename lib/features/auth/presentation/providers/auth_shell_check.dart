@@ -1,5 +1,5 @@
-import 'package:escooter/core/configs/services/storage/storage_service.dart';
-import 'package:escooter/utils/logger.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/utils/logger.dart';
 import 'package:flutter/material.dart';
 
 class AuthNotifier extends ChangeNotifier {

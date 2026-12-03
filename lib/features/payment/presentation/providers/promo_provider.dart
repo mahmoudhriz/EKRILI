@@ -1,7 +1,7 @@
-import 'package:escooter/features/payment/data/repository/promo_repository_impl.dart';
-import 'package:escooter/features/payment/data/service/promo_service.dart';
-import 'package:escooter/features/payment/domain/repository/promo_repository.dart';
-import 'package:escooter/features/profile/presentation/provider/user_provider.dart';
+import 'package:ekrili/features/payment/data/repository/promo_repository_impl.dart';
+import 'package:ekrili/features/payment/data/service/promo_service.dart';
+import 'package:ekrili/features/payment/domain/repository/promo_repository.dart';
+import 'package:ekrili/features/profile/presentation/provider/user_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/entities/promo_code.dart';
 import '../../domain/usecases/validate_promo_usecase.dart';

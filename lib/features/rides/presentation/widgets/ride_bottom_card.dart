@@ -1,11 +1,11 @@
-import 'package:escooter/core/configs/constants/app_localization_constants.dart';
-import 'package:escooter/features/rides/presentation/providers/ride_completion_provider.dart';
-import 'package:escooter/features/rides/presentation/providers/ride_provider.dart';
+import 'package:ekrili/core/configs/constants/app_localization_constants.dart';
+import 'package:ekrili/features/rides/presentation/providers/ride_completion_provider.dart';
+import 'package:ekrili/features/rides/presentation/providers/ride_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:escooter/features/home/domain/entity/scooter/scooter.dart';
-import 'package:escooter/utils/logger.dart';
-import 'package:escooter/l10n/app_localizations.dart';
+import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/utils/logger.dart';
+import 'package:ekrili/l10n/app_localizations.dart';
 // import 'package:go_router/go_router.dart';
 
 class RideBottomCard extends ConsumerStatefulWidget {
@@ -105,7 +105,7 @@ class _RideBottomCardState extends ConsumerState<RideBottomCard> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withOpacity(0.1),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -156,7 +156,7 @@ class _RideBottomCardState extends ConsumerState<RideBottomCard> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 12),
-                  disabledBackgroundColor: Colors.red.withOpacity(0.6),
+                  disabledBackgroundColor: Colors.red.withValues(alpha: 0.6),
                 ),
                 child: _isLoading
                     ? const SizedBox(
