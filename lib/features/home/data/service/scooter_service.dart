@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:ekrili/core/configs/enviroment/environment_config.dart';
 import 'package:ekrili/core/configs/services/api/base_api.dart';
+import 'package:ekrili/core/demo/donnees_demo.dart';
 import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 import 'package:ekrili/utils/logger.dart';
 import 'package:http/http.dart' as http;
@@ -18,6 +20,7 @@ class ScooterService {
   );
 
   Future<List<Map<String, dynamic>>> getScooters() async {
+    if (EnvConfig.demoMode) return DonneesDemo.vehicules();
     try {
       final user = _storageService.getUser();
       if (user == null) throw ApiException('User not authenticated');
@@ -56,6 +59,12 @@ class ScooterService {
   }
 
   Future<Map<String, dynamic>> getScooterById(String scooterId) async {
+    if (EnvConfig.demoMode) {
+      return DonneesDemo.vehicules().firstWhere(
+        (vehicule) => vehicule['id'] == scooterId,
+        orElse: () => throw ApiException('Véhicule introuvable'),
+      );
+    }
     try {
       final user = _storageService.getUser();
       if (user == null) throw ApiException('User not authenticated');

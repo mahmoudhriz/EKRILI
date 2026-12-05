@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 class LocaleNotifier extends StateNotifier<Locale> {
   final StorageService _storage;
 
-  LocaleNotifier(this._storage) : super(const Locale('en')) {
+  // Français par défaut : tous les écrans d'EKRILI sont rédigés en français.
+  LocaleNotifier(this._storage) : super(const Locale('fr')) {
     _initializeLocale();
   }
 
@@ -17,7 +18,7 @@ class LocaleNotifier extends StateNotifier<Locale> {
   }
 
   Future<void> setLocale(String languageCode) async {
-    if (['en', 'ar'].contains(languageCode)) {
+    if (['fr', 'en', 'ar'].contains(languageCode)) {
       await _storage.setLanguage(languageCode);
       state = Locale(languageCode);
     }

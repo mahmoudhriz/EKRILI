@@ -97,17 +97,23 @@ class ProfilePage extends ConsumerWidget {
                 title: Text(
                     translations.translate(AppLocalizationConstants.language)),
                 subtitle: Text(
-                  currentLocale.languageCode == AppLocalizationConstants.en
-                      ? 'English'
-                      : translations.translate(AppLocalizationConstants.arabic),
+                  switch (currentLocale.languageCode) {
+                    AppLocalizationConstants.en => 'English',
+                    AppLocalizationConstants.ar => 'العربية',
+                    _ => 'Français',
+                  },
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
+                  // Français → anglais → arabe → français
                   ref.read(localeProvider.notifier).setLocale(
-                        currentLocale.languageCode ==
-                                AppLocalizationConstants.en
-                            ? AppLocalizationConstants.ar
-                            : AppLocalizationConstants.en,
+                        switch (currentLocale.languageCode) {
+                          AppLocalizationConstants.fr =>
+                            AppLocalizationConstants.en,
+                          AppLocalizationConstants.en =>
+                            AppLocalizationConstants.ar,
+                          _ => AppLocalizationConstants.fr,
+                        },
                       );
                 },
               ),

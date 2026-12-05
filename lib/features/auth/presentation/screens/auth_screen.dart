@@ -28,6 +28,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
 
   final TextEditingController _firstNameController = TextEditingController();
   final TextEditingController _lastNameController = TextEditingController();
+  final TextEditingController _cinController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _dobController = TextEditingController();
@@ -60,6 +61,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
     _animationController.dispose();
     _loginEmailController.dispose();
     _loginPasswordController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _cinController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _dobController.dispose();
     super.dispose();
   }
 
@@ -114,6 +121,21 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
         ),
         const SizedBox(height: 20),
         _phoneNumberTextField(),
+        const SizedBox(height: 20),
+        _buildTextField(
+          controller: _cinController,
+          labelText: 'Numéro de CIN',
+          prefixIcon: Icons.badge_outlined,
+          keyboardType: TextInputType.number,
+          validator: (value) {
+            final cin = value?.trim() ?? '';
+            if (cin.isEmpty) return 'Saisissez votre numéro de CIN.';
+            if (!RegExp(r'^\d{8}$').hasMatch(cin)) {
+              return 'La CIN doit contenir 8 chiffres.';
+            }
+            return null;
+          },
+        ),
         const SizedBox(height: 20),
         _buildTextField(
           obscure: true,
@@ -385,6 +407,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
               lastName: _lastNameController.text,
               email: _emailController.text,
               phoneNumber: _phoneNumber,
+              cin: _cinController.text.trim(),
               password: _passwordController.text,
               dateOfBirth: DateTime.utc(
                 _selectedDate!.year,

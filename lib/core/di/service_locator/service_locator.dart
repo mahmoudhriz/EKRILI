@@ -14,7 +14,9 @@ final getIt = GetIt.instance;
   asExtension: true,
 )
 Future<void> configureDependencies() async {
-  await dotenv.load(fileName: ".env");
+  // Fichier de réglages : assets/config/app.env (un nom sans point au début,
+  // pour qu'il soit bien servi aussi sur le web, par exemple sur Render).
+  await dotenv.load(fileName: "assets/config/app.env");
 
   getIt.init();
   assert(getIt.isRegistered<http.Client>(instanceName: 'httpClient'));

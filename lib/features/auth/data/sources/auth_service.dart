@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:dartz/dartz.dart';
 import 'package:ekrili/core/configs/services/api/base_api.dart';
 import 'package:ekrili/core/configs/services/api/base_api_config.dart';
+import 'package:ekrili/core/configs/enviroment/environment_config.dart';
+import 'package:ekrili/core/demo/donnees_demo.dart';
 import 'package:ekrili/core/error/api_exceptions.dart';
 import 'package:ekrili/features/auth/data/models/login_reponse.dart';
 import 'package:ekrili/features/auth/domain/entities/create_user_request.dart';
@@ -21,6 +23,7 @@ class AuthApiService {
 
   Future<Either<ApiException, Map<String, dynamic>>> sendOtp(
       String phoneNumber) async {
+    if (EnvConfig.demoMode) return Right(DonneesDemo.codeEnvoye(phoneNumber));
     try {
       final response = await _client.post(
         Uri.parse(AuthApiEndpoints.sendOtpUrl),
@@ -49,6 +52,13 @@ class AuthApiService {
     required String verificationId, // Added parameter
     required String otp,
   }) async {
+    if (EnvConfig.demoMode) {
+      if (otp.trim() != DonneesDemo.codeSms) {
+        return Left(ApiException(
+            'Code incorrect. En mode démo, le code est ${DonneesDemo.codeSms}.'));
+      }
+      return Right(DonneesDemo.codeVerifie(phoneNumber));
+    }
     try {
       final response = await _client.post(
         Uri.parse(AuthApiEndpoints.verifyOtpUrl),
@@ -81,6 +91,7 @@ class AuthApiService {
 
   Future<Either<ApiException, Map<String, dynamic>>> registerUser(
       CreateUserRequest createUserRequest) async {
+    if (EnvConfig.demoMode) return Right(DonneesDemo.compteCree());
     try {
       final payload = createUserRequest.toJson();
       AppLogger.log('Request payload: ${jsonEncode(payload)}');
@@ -129,6 +140,7 @@ class AuthApiService {
   }
 
   Future<Map<String, dynamic>> getUserProfile(String token) async {
+    if (EnvConfig.demoMode) return DonneesDemo.profil(token);
     try {
       final response = await _client.get(
         Uri.parse('${BaseApi.baseUrl}/profile'),
@@ -159,6 +171,7 @@ class AuthApiService {
 
   Future<Either<ApiException, Map<String, dynamic>>> loginWithPhone(
       String phoneNumber) async {
+    if (EnvConfig.demoMode) return Right(DonneesDemo.codeEnvoye(phoneNumber));
     try {
       AppLogger.log('Initiating login with phone number: $phoneNumber');
 

@@ -52,6 +52,7 @@ class AppLocalizations {
       //Others
       AppLocalizationConstants.english: 'English',
       AppLocalizationConstants.arabic: 'Arabic',
+      AppLocalizationConstants.french: 'French',
       AppLocalizationConstants.guest: 'Guest',
       AppLocalizationConstants.account: 'Account',
       AppLocalizationConstants.logout: 'Logout',
@@ -94,6 +95,64 @@ class AppLocalizations {
       AppLocalizationConstants.ok: 'OK',
       AppLocalizationConstants.error: 'Error',
     },
+    AppLocalizationConstants.fr: {
+      AppLocalizationConstants.phoneNumber: 'Numéro de téléphone',
+      AppLocalizationConstants.enterOTP: 'Saisissez le code',
+      AppLocalizationConstants.verifyOTP: 'Vérifier le code',
+      AppLocalizationConstants.findNearby: 'Véhicules à proximité',
+      AppLocalizationConstants.scanQR: 'Scanner le QR code',
+      AppLocalizationConstants.startRide: 'Démarrer la location',
+      AppLocalizationConstants.endRide: 'Terminer la location',
+      AppLocalizationConstants.pauseRide: 'Mettre en pause',
+      AppLocalizationConstants.resumeRide: 'Reprendre',
+      AppLocalizationConstants.wallet: 'Portefeuille',
+      AppLocalizationConstants.addMoney: "Ajouter de l'argent",
+      AppLocalizationConstants.transactions: 'Transactions',
+      AppLocalizationConstants.profile: 'Profil',
+      AppLocalizationConstants.editProfile: 'Modifier le profil',
+      AppLocalizationConstants.settings: 'Paramètres',
+      AppLocalizationConstants.language: 'Langue',
+      AppLocalizationConstants.searching: 'Recherche de véhicules',
+      AppLocalizationConstants.rideInProgress: 'Location en cours',
+      AppLocalizationConstants.timeElapsed: 'Temps écoulé',
+      AppLocalizationConstants.distance: 'Distance',
+      AppLocalizationConstants.cost: 'Coût',
+      AppLocalizationConstants.english: 'Anglais',
+      AppLocalizationConstants.arabic: 'Arabe',
+      AppLocalizationConstants.guest: 'Invité',
+      AppLocalizationConstants.account: 'Compte',
+      AppLocalizationConstants.logout: 'Se déconnecter',
+      AppLocalizationConstants.gender: 'Genre',
+      AppLocalizationConstants.appearance: 'Apparence',
+      AppLocalizationConstants.darkMode: 'Mode sombre',
+      AppLocalizationConstants.lightMode: 'Mode clair',
+      AppLocalizationConstants.langAndRegion: 'Langue et région',
+      AppLocalizationConstants.notifications: 'Notifications',
+      AppLocalizationConstants.pushNotifications: 'Notifications push',
+      AppLocalizationConstants.emailNotifications: 'Notifications par email',
+      AppLocalizationConstants.about: 'À propos',
+      AppLocalizationConstants.appVersion: "Version de l'application",
+      AppLocalizationConstants.privacyPolicy: 'Politique de confidentialité',
+      AppLocalizationConstants.termsOfService: "Conditions d'utilisation",
+      AppLocalizationConstants.otpSentTo: 'Code envoyé au',
+      AppLocalizationConstants.resendIn: 'Renvoyer dans',
+      AppLocalizationConstants.seconds: 'secondes',
+      AppLocalizationConstants.resendOtp: 'Renvoyer le code',
+      AppLocalizationConstants.verifyOtp: 'Vérifier le code',
+      AppLocalizationConstants.paymentMethods: 'Moyens de paiement',
+      AppLocalizationConstants.seeAll: 'Tout voir',
+      AppLocalizationConstants.addNewPaymentMethod: 'Ajouter un moyen de paiement',
+      AppLocalizationConstants.helpAndSupport: 'Aide et assistance',
+      AppLocalizationConstants.rideEnded: 'Location terminée',
+      AppLocalizationConstants.rideEndedSuccessfully: 'Votre location est bien terminée.',
+      AppLocalizationConstants.failedToEndRide: 'Impossible de terminer la location',
+      AppLocalizationConstants.batteryLevel: 'Niveau de batterie',
+      AppLocalizationConstants.lastStation: 'Dernière position',
+      AppLocalizationConstants.scooterStatus: 'État',
+      AppLocalizationConstants.ok: 'OK',
+      AppLocalizationConstants.error: 'Erreur',
+      AppLocalizationConstants.french: 'Français',
+    },
     AppLocalizationConstants.ar: {
       // Authentication
       AppLocalizationConstants.phoneNumber: 'رقم الهاتف',
@@ -129,6 +188,7 @@ class AppLocalizations {
       //Others
       AppLocalizationConstants.english: 'الإنجليزية',
       AppLocalizationConstants.arabic: 'العربية',
+      AppLocalizationConstants.french: 'الفرنسية',
       AppLocalizationConstants.guest: 'زائر',
       AppLocalizationConstants.account: 'الحساب',
       AppLocalizationConstants.logout: 'تسجيل الخروج',
@@ -182,7 +242,8 @@ class _AppLocalizationsDelegate
   const _AppLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) => ['en', 'ar'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      ['fr', 'en', 'ar'].contains(locale.languageCode);
 
   @override
   Future<AppLocalizations> load(Locale locale) async =>
