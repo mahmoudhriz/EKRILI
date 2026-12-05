@@ -68,9 +68,12 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
   Future<void> registerUserBackdoor(
       CreateUserRequest createUserRequest, BuildContext context) async {
     state = const AsyncValue.loading();
-    Future.delayed(Duration(seconds: 2));
-    context.push('/auth/otp',
-        extra: {'phoneNumber': createUserRequest.phoneNumber});
+    await Future.delayed(const Duration(seconds: 2));
+    state = const AsyncValue.data(null);
+    if (context.mounted) {
+      context.push('/auth/otp',
+          extra: {'phoneNumber': createUserRequest.phoneNumber});
+    }
   }
 
   Future<void> registerUser({

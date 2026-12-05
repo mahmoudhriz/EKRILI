@@ -4,8 +4,6 @@ import 'package:ekrili/utils/logger.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:injectable/injectable.dart';
-// ignore: depend_on_referenced_packages
-import 'package:path_provider/path_provider.dart';
 
 @singleton
 class StorageService {
@@ -17,8 +15,9 @@ class StorageService {
 
   Future<void> initHive() async {
     if (!Hive.isBoxOpen('userBox')) {
-      final appDocumentDir = await getApplicationDocumentsDirectory();
-      Hive.init(appDocumentDir.path);
+      // initFlutter choisit le bon dossier sur Android, iOS et Windows,
+      // et fonctionne aussi dans Chrome (le web n'a pas de dossier Documents).
+      await Hive.initFlutter();
 
       // Register adapters if not registered
       if (!Hive.isAdapterRegistered(0)) {

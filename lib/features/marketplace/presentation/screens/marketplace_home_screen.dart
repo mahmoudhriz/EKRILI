@@ -1,6 +1,9 @@
 import 'package:ekrili/common/router/app_router.dart';
 import 'package:ekrili/common/widgets/drawer/app_drawer.dart';
+import 'package:ekrili/core/configs/services/storage/storage_service.dart';
+import 'package:ekrili/core/di/service_locator/service_locator.dart';
 import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/features/marketplace/domain/tarifs_demo.dart';
 import 'package:ekrili/features/home/presentation/provider/location_provider.dart';
 import 'package:ekrili/features/home/presentation/provider/scooter_provider.dart';
 import 'package:ekrili/features/home/presentation/widgets/map_view.dart';
@@ -198,19 +201,19 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Bonjour Salma',
-                              style: TextStyle(
+                              _salutation(),
+                              style: const TextStyle(
                                 color: PrototypeColors.muted,
                                 fontSize: 12,
                               ),
                             ),
-                            SizedBox(height: 2),
-                            Row(
+                            const SizedBox(height: 2),
+                            const Row(
                               children: [
                                 Icon(
                                   Icons.location_on_rounded,
@@ -364,6 +367,17 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
   }
 
   void _setFilter(String filter) => setState(() => _selectedFilter = filter);
+
+  /// « Bonjour » + le prénom de l'utilisateur connecté (avant : « Bonjour
+  /// Salma » écrit en dur).
+  String _salutation() {
+    try {
+      final prenom = getIt<StorageService>().getUser()?.firstName.trim() ?? '';
+      return prenom.isEmpty ? 'Bonjour' : 'Bonjour $prenom';
+    } catch (_) {
+      return 'Bonjour';
+    }
+  }
 
   Future<void> _chooseDate() async {
     final date = await showDatePicker(
@@ -578,7 +592,7 @@ class _ListingTile extends StatelessWidget {
                     style: TextStyle(color: PrototypeColors.muted, fontSize: 9),
                   ),
                   Text(
-                    '12 DT',
+                    '${TarifsDemo.demiJournee} DT',
                     style: TextStyle(
                       color: PrototypeColors.ink,
                       fontSize: 15,

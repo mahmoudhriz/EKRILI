@@ -1,4 +1,5 @@
 import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/features/marketplace/domain/tarifs_demo.dart';
 import 'package:ekrili/features/marketplace/presentation/widgets/prototype_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -177,11 +178,15 @@ class ListingDetailScreen extends StatelessWidget {
           const SizedBox(height: 14),
           const Row(
             children: [
-              _PriceCard(label: 'Demi-journée', price: '12 DT'),
+              _PriceCard(label: 'Demi-journée', price: '${TarifsDemo.demiJournee} DT'),
               SizedBox(width: 8),
-              _PriceCard(label: 'Journée', price: '20 DT'),
+              _PriceCard(label: 'Journée', price: '${TarifsDemo.journee} DT'),
               SizedBox(width: 8),
-              _PriceCard(label: 'Caution', price: '150 DT', muted: true),
+              _PriceCard(
+                label: 'Caution',
+                price: '${TarifsDemo.caution} DT',
+                muted: true,
+              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -209,7 +214,89 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
   int _selectedDay = 1;
   String _selectedSlot = 'Journée';
 
-  int get _price => _selectedSlot == 'Journée' ? 20 : 12;
+  /// Les cinq prochains jours, à partir d'aujourd'hui (avant : « Lun 23 » à
+  /// « Ven 27 » écrits en dur).
+  final List<DateTime> _jours = List.generate(5, (index) {
+    final maintenant = DateTime.now();
+    return DateTime(maintenant.year, maintenant.month, maintenant.day + index);
+  });
+
+  int get _price => _selectedSlot == 'Journée'
+      ? TarifsDemo.journee
+      : TarifsDemo.demiJournee;
+
+  static const _joursCourts = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  static const _joursLongs = [
+    'lundi',
+    'mardi',
+    'mercredi',
+    'jeudi',
+    'vendredi',
+    'samedi',
+    'dimanche',
+  ];
+  static const _mois = [
+    'janvier',
+    'février',
+    'mars',
+    'avril',
+    'mai',
+    'juin',
+    'juillet',
+    'août',
+    'septembre',
+    'octobre',
+    'novembre',
+    'décembre',
+  ];
+
+  String _dateLongue(DateTime date) =>
+      '${_joursLongs[date.weekday - 1]} ${date.day} ${_mois[date.month - 1]}';
+
+  /// Récapitulatif + confirmation avant l'envoi (diagramme de séquence 2).
+  Future<void> _confirmerEtEnvoyer() async {
+    final total = _price + TarifsDemo.caution;
+    final confirme = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: const Text(
+          'Envoyer la demande ?',
+          style: TextStyle(
+            color: PrototypeColors.ink,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: Text(
+          '${widget.scooter.name}\n'
+          '${_dateLongue(_jours[_selectedDay])} · $_selectedSlot\n\n'
+          'Location : $_price DT\n'
+          'Caution : ${TarifsDemo.caution} DT, rendue au retour\n'
+          'À remettre en espèces : $total DT',
+          style: const TextStyle(color: PrototypeColors.ink, height: 1.45),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text(
+              'Modifier',
+              style: TextStyle(color: PrototypeColors.muted),
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: PrototypeColors.ink,
+            ),
+            child: const Text('Confirmer'),
+          ),
+        ],
+      ),
+    );
+    if (confirme == true && mounted) {
+      context.push(MarketplacePaths.bookingSent, extra: widget.scooter);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -219,16 +306,14 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
       onBack: () => context.pop(),
       footer: PrototypePrimaryButton(
         label: 'Envoyer la demande',
-        onPressed: () =>
-            context.push(MarketplacePaths.bookingSent, extra: widget.scooter),
+        onPressed: _confirmerEtEnvoyer,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: List.generate(5, (index) {
-              const days = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven'];
-              const dates = ['23', '24', '25', '26', '27'];
+            children: List.generate(_jours.length, (index) {
+              final jour = _jours[index];
               final selected = _selectedDay == index;
               return Expanded(
                 child: Padding(
@@ -251,7 +336,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            days[index],
+                            _joursCourts[jour.weekday - 1],
                             style: TextStyle(
                               color: selected
                                   ? Colors.white70
@@ -261,7 +346,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            dates[index],
+                            '${jour.day}',
                             style: TextStyle(
                               color: selected
                                   ? Colors.white
@@ -279,7 +364,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
             }),
           ),
           const SizedBox(height: 22),
-          const _SectionLabel('Créneau du mardi 24 novembre'),
+          _SectionLabel('Créneau du ${_dateLongue(_jours[_selectedDay])}'),
           const SizedBox(height: 9),
           _SlotOption(
             title: 'Matin',
@@ -294,7 +379,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
           _SlotOption(
             title: 'Après-midi',
             time: '13 h – 18 h',
-            price: '12 DT',
+            price: '${TarifsDemo.demiJournee} DT',
             icon: Icons.wb_twilight_rounded,
             selected: _selectedSlot == 'Après-midi',
             onTap: () => setState(() => _selectedSlot = 'Après-midi'),
@@ -303,7 +388,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
           _SlotOption(
             title: 'Journée',
             time: '8 h – 18 h',
-            price: '20 DT',
+            price: '${TarifsDemo.journee} DT',
             icon: Icons.wb_sunny_rounded,
             selected: _selectedSlot == 'Journée',
             onTap: () => setState(() => _selectedSlot = 'Journée'),
@@ -324,7 +409,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
                 const SizedBox(height: 10),
                 const _PriceLine(
                   label: 'Caution · rendue au retour',
-                  value: '150 DT',
+                  value: '${TarifsDemo.caution} DT',
                 ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 11),
@@ -332,7 +417,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
                 ),
                 _PriceLine(
                   label: 'À remettre en espèces',
-                  value: '${_price + 150} DT',
+                  value: '${_price + TarifsDemo.caution} DT',
                   strong: true,
                 ),
               ],
@@ -543,7 +628,8 @@ class OwnerDashboardScreen extends StatelessWidget {
                 ),
                 const _RequestLine(
                   icon: Icons.payments_outlined,
-                  text: '20 DT + 150 DT de caution, en espèces',
+                  text:
+                      '${TarifsDemo.journee} DT + ${TarifsDemo.caution} DT de caution, en espèces',
                 ),
                 const SizedBox(height: 8),
                 const _Notice(
@@ -645,7 +731,7 @@ class _VehicleHandoverScreenState extends State<VehicleHandoverScreen> {
       'Batterie vérifiée',
       'CIN de Salma comparée à sa carte',
       'Casque proposé au client',
-      'Espèces reçues : 170 DT',
+      'Espèces reçues : ${TarifsDemo.journee + TarifsDemo.caution} DT',
     ];
 
     return _RentalPage(
@@ -886,7 +972,8 @@ class _RentalContractScreenState extends State<RentalContractScreen> {
                 ),
                 const _ContractLine(
                   label: 'Montant',
-                  value: '20 DT + caution 150 DT (espèces)',
+                  value:
+                      '${TarifsDemo.journee} DT + caution ${TarifsDemo.caution} DT (espèces)',
                 ),
                 const _ContractLine(
                   label: 'État des lieux',
@@ -1261,7 +1348,7 @@ class _RentalReturnScreenState extends State<RentalReturnScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Caution de 150 DT rendue',
+                        'Caution de ${TarifsDemo.caution} DT rendue',
                         style: TextStyle(
                           color: PrototypeColors.ink,
                           fontWeight: FontWeight.w700,
@@ -1451,7 +1538,7 @@ class _PublishListingScreenState extends State<PublishListingScreen> {
               Expanded(
                 child: _LabeledValueField(
                   label: 'Demi-journée',
-                  value: '12',
+                  value: '${TarifsDemo.demiJournee}',
                   suffix: 'DT',
                 ),
               ),
@@ -1459,7 +1546,7 @@ class _PublishListingScreenState extends State<PublishListingScreen> {
               Expanded(
                 child: _LabeledValueField(
                   label: 'Journée',
-                  value: '20',
+                  value: '${TarifsDemo.journee}',
                   suffix: 'DT',
                 ),
               ),
@@ -1467,7 +1554,7 @@ class _PublishListingScreenState extends State<PublishListingScreen> {
               Expanded(
                 child: _LabeledValueField(
                   label: 'Caution',
-                  value: '150',
+                  value: '${TarifsDemo.caution}',
                   suffix: 'DT',
                 ),
               ),

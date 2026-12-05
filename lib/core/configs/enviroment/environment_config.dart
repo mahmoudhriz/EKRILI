@@ -1,6 +1,10 @@
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class EnvConfig {
+  /// `DEMO_MODE=true` dans `assets/config/app.env` : l'application tourne sans serveur.
+  static bool get demoMode =>
+      dotenv.maybeGet('DEMO_MODE')?.trim().toLowerCase() == 'true';
+
   static String get apiBaseUrl =>
       dotenv.get('API_BASE_URL', fallback: 'http://10.0.2.2:8091/api');
   static String get apiBaseScooterUrl =>

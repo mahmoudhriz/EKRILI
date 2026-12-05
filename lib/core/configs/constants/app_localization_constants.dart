@@ -2,6 +2,8 @@ class AppLocalizationConstants {
   // Language codes
   static const String en = 'en';
   static const String ar = 'ar';
+  static const String fr = 'fr';
+  static const String french = 'french';
 
   // Authentication
   static const String phoneNumber = 'phoneNumber';

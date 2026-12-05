@@ -197,7 +197,7 @@ class _MapViewState extends ConsumerState<MapView> {
               valueColor: AlwaysStoppedAnimation<Color>(Colors.teal),
             ),
             SizedBox(height: 16),
-            Text('Loading map...'),
+            Text('Chargement de la carte…'),
           ],
         ),
       ),
@@ -207,11 +207,14 @@ class _MapViewState extends ConsumerState<MapView> {
           children: [
             Icon(Icons.error_outline, color: Colors.red, size: 48),
             SizedBox(height: 16),
-            Text('Error loading map: ${error.toString()}'),
+            const Text(
+              'Impossible d\'afficher la carte. Vérifiez que la localisation est activée.',
+              textAlign: TextAlign.center,
+            ),
             SizedBox(height: 8),
             ElevatedButton(
               onPressed: () => ref.refresh(userLocationProvider),
-              child: Text('Retry'),
+              child: Text('Réessayer'),
             ),
           ],
         ),
