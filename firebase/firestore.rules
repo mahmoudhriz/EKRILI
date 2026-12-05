@@ -1,0 +1,102 @@
+rules_version = '2';
+
+// Règles de sécurité de la base EKRILI (Cloud Firestore).
+// Principe : chacun lit ce qui le concerne ; tout ce qui touche à l'argent,
+// aux statuts et aux créneaux passe par les Cloud Functions (séquences 2, 3, 4),
+// qui écrivent avec les droits administrateur et ne sont pas bloquées ici.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() { return request.auth != null; }
+    function moi(uid) { return connecte() && request.auth.uid == uid; }
+
+    // ---- Utilisateurs (classe Utilisateur + ProfilMagasin) ----
+    match /utilisateurs/{uid} {
+      allow read: if connecte();                       // nom, note, profil magasin
+      allow create: if moi(uid)
+        && request.resource.data.keys().hasOnly(['nom', 'telephone', 'email', 'noteMoyenne', 'dateInscription', 'profilMagasin'])
+        && request.resource.data.noteMoyenne == 0;
+      allow update: if moi(uid)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['noteMoyenne', 'telephone']);
+      allow delete: if false;
+
+      // La CIN reste privée : seul son propriétaire la lit.
+      match /prive/identite {
+        allow read, create: if moi(uid);
+        allow update, delete: if false;
+      }
+    }
+
+    // ---- Index des CIN (séquence 1 corrigée : chercherUtilisateur(CIN)) ----
+    // Le document ne contient que l'uid : savoir si la CIN existe, sans la lister.
+    match /cins/{cin} {
+      allow get: if connecte();
+      allow list: if false;
+      allow create: if connecte() && request.resource.data.uid == request.auth.uid
+        && cin.matches('^[0-9]{8}$');
+      allow update, delete: if false;
+    }
+
+    // ---- Véhicules (classe Vehicule + Emplacement) ----
+    match /vehicules/{id} {
+      allow read: if connecte();
+      allow create: if connecte() && request.resource.data.loueurId == request.auth.uid
+        && request.resource.data.prixDemiJournee > 0
+        && request.resource.data.prixJournee >= request.resource.data.prixDemiJournee
+        && request.resource.data.caution >= 0;
+      allow update: if connecte() && resource.data.loueurId == request.auth.uid
+        && request.resource.data.loueurId == resource.data.loueurId;
+      allow delete: if false;                          // on passe actif à false
+
+      // Créneaux (classe Disponibilite) : le loueur ouvre ou ferme,
+      // les réservations ne sont posées que par la Cloud Function.
+      match /disponibilites/{creneau} {
+        allow read: if connecte();
+        allow write: if connecte()
+          && get(/databases/$(database)/documents/vehicules/$(id)).data.loueurId == request.auth.uid
+          && request.resource.data.etat in ['disponible', 'ferme'];
+      }
+    }
+
+    // ---- Réservations (classe Reservation et ses compositions) ----
+    match /reservations/{id} {
+      function partie() {
+        return connecte() && (resource.data.clientId == request.auth.uid
+                              || resource.data.loueurId == request.auth.uid);
+      }
+      allow read: if partie();
+      // Création, acceptation, refus : Cloud Functions uniquement.
+      allow create: if false;
+      // Le client peut seulement annuler une demande en attente ou acceptée.
+      allow update: if connecte() && resource.data.clientId == request.auth.uid
+        && resource.data.statut in ['enAttente', 'acceptee']
+        && request.resource.data.statut == 'annulee'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut']);
+      allow delete: if false;
+
+      match /{sousCollection}/{doc} {                  // paiement, etatsDesLieux, contrat
+        allow read: if connecte()
+          && (get(/databases/$(database)/documents/reservations/$(id)).data.clientId == request.auth.uid
+              || get(/databases/$(database)/documents/reservations/$(id)).data.loueurId == request.auth.uid);
+        allow write: if false;
+      }
+    }
+
+    // ---- Avis (classe Avis) ----
+    match /avis/{id} {
+      allow read: if connecte();
+      allow create: if connecte() && request.resource.data.auteurId == request.auth.uid
+        && request.resource.data.note is int
+        && request.resource.data.note >= 1 && request.resource.data.note <= 5;
+      allow update, delete: if false;
+    }
+
+    // ---- Notifications (classe Notification) ----
+    match /notifications/{id} {
+      allow read: if connecte() && resource.data.utilisateurId == request.auth.uid;
+      allow update: if connecte() && resource.data.utilisateurId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lue']);
+      allow create, delete: if false;
+    }
+  }
+}

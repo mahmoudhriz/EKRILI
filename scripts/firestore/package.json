@@ -1,0 +1,7 @@
+{
+  "name": "ekrili-firestore-seed",
+  "private": true,
+  "description": "Remplit la base Firestore d'EKRILI avec les données de démonstration.",
+  "scripts": { "seed": "node seed.js" },
+  "dependencies": { "firebase-admin": "^13.0.0" }
+}

@@ -1,0 +1,70 @@
+{
+  "utilisateurs": {
+    "loueur-karim": {
+      "nom": "Karim Mansour",
+      "telephone": "+21622111222",
+      "email": "karim.demo@ekrili.tn",
+      "noteMoyenne": 4.8,
+      "dateInscription": "2026-11-02T09:00:00Z"
+    },
+    "magasin-cycles-ennasr": {
+      "nom": "Cycles Ennasr",
+      "telephone": "+21671333444",
+      "email": "contact.demo@cycles-ennasr.tn",
+      "noteMoyenne": 4.6,
+      "dateInscription": "2026-11-05T10:00:00Z",
+      "profilMagasin": {
+        "nomCommercial": "Cycles Ennasr",
+        "adresse": "Avenue Hédi Nouira, Ennasr 2, Ariana",
+        "horaires": "Lun–Sam, 9 h – 19 h"
+      }
+    },
+    "client-salma": {
+      "nom": "Salma Ben Ali",
+      "telephone": "+21698123456",
+      "email": "salma.demo@ekrili.tn",
+      "noteMoyenne": 0,
+      "dateInscription": "2026-12-01T18:30:00Z"
+    }
+  },
+  "vehicules": {
+    "demo-1": {
+      "loueurId": "loueur-karim", "type": "trottinette", "marque": "Trottinette Xiaomi Mi 4",
+      "autonomieKm": 30, "prixDemiJournee": 12, "prixJournee": 20, "caution": 150,
+      "photos": [], "actif": true,
+      "emplacement": { "quartier": "Les Berges du Lac 2", "latitude": 36.845, "longitude": 10.273 }
+    },
+    "demo-2": {
+      "loueurId": "magasin-cycles-ennasr", "type": "veloElectrique", "marque": "Vélo électrique urbain 250 W",
+      "autonomieKm": 50, "prixDemiJournee": 15, "prixJournee": 25, "caution": 150,
+      "photos": [], "actif": true,
+      "emplacement": { "quartier": "Ennasr", "latitude": 36.862, "longitude": 10.164 }
+    },
+    "demo-3": {
+      "loueurId": "loueur-karim", "type": "trottinette", "marque": "Trottinette Ninebot E2",
+      "autonomieKm": 25, "prixDemiJournee": 12, "prixJournee": 20, "caution": 150,
+      "photos": [], "actif": true,
+      "emplacement": { "quartier": "En Nekhilet, Ariana", "latitude": 36.894, "longitude": 10.187 }
+    },
+    "demo-4": {
+      "loueurId": "magasin-cycles-ennasr", "type": "veloElectrique", "marque": "Vélo pliant 36 V",
+      "autonomieKm": 40, "prixDemiJournee": 14, "prixJournee": 22, "caution": 150,
+      "photos": [], "actif": true,
+      "emplacement": { "quartier": "Ariana Ville", "latitude": 36.8665, "longitude": 10.195 }
+    }
+  },
+  "adressesExactes": {
+    "demo-1": "Rue du Lac Turkana, Les Berges du Lac 2, Tunis",
+    "demo-2": "Avenue Hédi Nouira, Ennasr 2, Ariana",
+    "demo-3": "Rue Ibn Khaldoun, En Nekhilet, Ariana",
+    "demo-4": "Avenue Habib Bourguiba, Ariana Ville"
+  },
+  "reservations": {
+    "resa-exemple": {
+      "clientId": "client-salma", "loueurId": "loueur-karim", "vehiculeId": "demo-1",
+      "date": "2026-12-12", "periode": "journee",
+      "montantLocation": 20, "caution": 150, "statut": "enAttente",
+      "dateDemande": "2026-12-05T16:00:00Z"
+    }
+  }
+}
