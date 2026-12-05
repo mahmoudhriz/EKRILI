@@ -46,3 +46,15 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Fichiers produits par la compilation Android (ne pas les mettre sur GitHub)
+/android/build/
+/android/.gradle/
+/android/app/build/
+
+# Firebase : clés et fichiers locaux à ne jamais publier
+*-firebase-adminsdk-*.json
+cle-ekrili*.json
+serviceAccountKey.json
+scripts/firestore/node_modules/
+.firebase/

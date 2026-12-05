@@ -1,17 +1,54 @@
-# ekrili
+# EKRILI
 
-A new Flutter project.
+Application mobile Flutter pour louer un vélo électrique ou une trottinette à un particulier ou à un magasin, à la demi-journée ou à la journée. Le paiement se fait en espèces à la remise, et un contrat est signé dans l'application.
 
-## Getting Started
+Projet mobile SUP'COM 2026/2027 · Encadrante : Dr. Maroua Nouioua
+Équipe : Taieb Dabbech, Raed Ben Betaieb, Rania Mediouni, Nour Elhadj, Mahmoud Hriz
 
-This project is a starting point for a Flutter application.
+## Lancer l'application
 
-A few resources to get you started if this is your first Flutter project:
+1. Installer Flutter, puis vérifier avec `flutter doctor`.
+2. Dans le dossier du projet : `flutter pub get`
+3. `flutter run`, puis choisir Chrome, Windows ou un émulateur Android.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Le fichier `assets/config/app.env` contient `DEMO_MODE=true` : **l'application tourne sans serveur**.
+- Inscription ou connexion avec n'importe quel numéro tunisien à 8 chiffres.
+- Le code SMS de démonstration est **123456**.
+- Quatre véhicules de démonstration apparaissent autour de Tunis.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Pour utiliser le vrai serveur, mettre `DEMO_MODE=false` et renseigner les adresses de l'API dans `assets/config/app.env`.
+
+Tests : `flutter test`
+
+## Organisation du code
+
+Chaque fonctionnalité est rangée en trois couches :
+
+| Couche | Rôle | Exemple |
+|---|---|---|
+| `data` | parle au serveur (ou au mode démo) | `auth_service.dart` |
+| `domain` | les objets et les règles, sans Flutter | `create_user_request.dart` |
+| `presentation` | les écrans et leur état (Riverpod) | `auth_screen.dart` |
+
+Outils : Riverpod pour l'état, GoRouter pour la navigation, GetIt + injectable pour créer les services, Hive pour garder l'utilisateur connecté, flutter_map pour la carte OpenStreetMap.
+
+## Les écrans d'EKRILI
+
+| Écran | Fichier |
+|---|---|
+| Accueil, inscription, code SMS | `features/onboarding`, `features/auth` |
+| Carte et liste des véhicules | `features/marketplace/.../marketplace_home_screen.dart` |
+| Fiche, créneau, demande envoyée | `marketplace_flow_screens.dart` |
+| Espace propriétaire, remise, contrat | `marketplace_flow_screens.dart` |
+| Location en cours, retour, publier une annonce | `marketplace_flow_screens.dart` |
+
+Les prix d'exemple sont dans `features/marketplace/domain/tarifs_demo.dart`.
+
+## Ce qui reste à faire
+
+- Remplacer le modèle `Scooter` (trottinette en libre-service) par la classe `Vehicule` du diagramme de classes : loueur, type, prix, caution, disponibilités.
+- Créer de vraies réservations quand on appuie sur « Envoyer la demande ».
+- Choisir le serveur : Firebase, comme dans les diagrammes, ou l'API actuelle.
+- Retirer, après accord de l'équipe, les fonctions hors projet : scan QR, portefeuille, codes promo.
+
+Le détail des corrections est dans `CHANGEMENTS.md`.
