@@ -176,6 +176,9 @@ class Reservation {
   final String id;
   final String numero;
   final Vehicule vehicule;
+
+  /// Identifiant Firebase du client (vide en mode local).
+  final String clientId;
   final String clientNom;
   final String clientTelephone;
   final DateTime jour;
@@ -191,6 +194,7 @@ class Reservation {
     required this.id,
     required this.numero,
     required this.vehicule,
+    this.clientId = '',
     required this.clientNom,
     required this.clientTelephone,
     required this.jour,

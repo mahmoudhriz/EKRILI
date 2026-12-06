@@ -1,6 +1,7 @@
 import 'package:ekrili/common/router/app_router.dart';
 import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 import 'package:ekrili/core/configs/theme/app_theme.dart';
+import 'package:ekrili/core/firebase/demarrage_firebase.dart';
 import 'package:ekrili/core/di/service_locator/service_locator.dart';
 import 'package:ekrili/core/locale/providers/data/locale_data.dart';
 import 'package:ekrili/features/theme/presentation/providers/theme_provider.dart';
@@ -16,10 +17,14 @@ Future<void> main() async {
   // 1. .env + enregistrement des dépendances (GetIt / injectable)
   await configureDependencies();
 
-  // 2. Base locale Hive (utilisateur connecté)
+  // 2. Firebase (Android) : réservations partagées. Sans réseau, l'app
+  //    continue en mémoire.
+  await demarrerFirebase();
+
+  // 3. Base locale Hive (utilisateur connecté)
   await getIt<StorageService>().initHive();
 
-  // 3. État d'authentification lu depuis le stockage avant d'afficher le routeur
+  // 4. État d'authentification lu depuis le stockage avant d'afficher le routeur
   await AppRouter.authNotifier.initializeAuth();
 
   FlutterError.onError = (details) {

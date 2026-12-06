@@ -11,6 +11,20 @@ import 'package:flutter/foundation.dart';
 ///
 /// Les écrans écoutent ce store avec `ListenableBuilder` : quand une demande
 /// est acceptée côté loueur, l'écran du client se met à jour tout seul.
+/// Là où les réservations sont enregistrées en dehors du téléphone
+/// (Firestore). `null` en mode local et dans les tests.
+abstract class PersistanceMarketplace {
+  /// Écrit la nouvelle demande et pose ses verrous de créneau.
+  /// Lève [ErreurMetier] si le créneau vient d'être pris ailleurs.
+  Future<void> creerReservation(Reservation reservation);
+
+  /// Enregistre un changement de statut, d'état des lieux, de contrat ou de
+  /// note, et libère les créneaux quand la réservation se termine.
+  Future<void> mettreAJourReservation(Reservation reservation);
+
+  Future<void> publierVehicule(Vehicule vehicule);
+}
+
 class MarketplaceStore extends ChangeNotifier {
   /// Instance utilisée par l'application.
   static final MarketplaceStore instance = MarketplaceStore();
@@ -18,6 +32,23 @@ class MarketplaceStore extends ChangeNotifier {
   MarketplaceStore() {
     _vehicules.addAll(_vehiculesDemo());
   }
+
+  /// Branché par PersistanceFirestore quand Firebase est disponible.
+  PersistanceMarketplace? persistance;
+
+  /// Identifiant Firebase de cet appareil (vide en mode local).
+  String monUid = '';
+
+  /// Loueurs des véhicules de démonstration : n'importe quel compte peut
+  /// jouer leur rôle pendant la démo (même liste que dans les règles).
+  static const loueursDemo = ['loueur-karim', 'magasin-cycles-ennasr'];
+
+  /// Ce téléphone peut-il gérer les annonces de ce loueur ?
+  bool gereLoueur(Loueur loueur) =>
+      monUid.isEmpty || loueur.id == monUid || loueursDemo.contains(loueur.id);
+
+  /// Créneaux déjà pris par d'autres téléphones : clé → id de réservation.
+  final Map<String, String> _verrousDistants = {};
 
   final List<Vehicule> _vehicules = [];
   final List<Reservation> _reservations = [];
@@ -85,6 +116,11 @@ class MarketplaceStore extends ChangeNotifier {
   bool creneauLibre(Vehicule vehicule, DateTime jour, Creneau creneau) {
     if (!vehicule.disponibleLe(jour)) return false;
     final j = _jourSeul(jour);
+    final prisAilleurs = demiJournees(creneau).any((demi) {
+      final id = _verrousDistants[cleVerrou(vehicule.id, j, demi)];
+      return id != null && reservation(id) == null;
+    });
+    if (prisAilleurs) return false;
     return !_reservations.any(
       (r) =>
           r.vehicule.id == vehicule.id &&
@@ -120,6 +156,7 @@ class MarketplaceStore extends ChangeNotifier {
     required Creneau creneau,
     required String clientNom,
     required String clientTelephone,
+    String clientId = '',
   }) {
     final aujourdHui = _jourSeul(DateTime.now());
     if (_jourSeul(jour).isBefore(aujourdHui)) {
@@ -131,10 +168,16 @@ class MarketplaceStore extends ChangeNotifier {
       );
     }
     _compteur++;
+    final maintenant = DateTime.now();
+    // Identifiant unique même entre plusieurs téléphones.
+    final suffixe = (maintenant.microsecondsSinceEpoch % 100000)
+        .toString()
+        .padLeft(5, '0');
     final reservation = Reservation(
-      id: 'res-$_compteur',
-      numero: 'EK-${DateTime.now().year}-${_compteur.toString().padLeft(4, '0')}',
+      id: 'res-${maintenant.millisecondsSinceEpoch}-$_compteur',
+      numero: 'EK-${maintenant.year}-$suffixe',
       vehicule: vehicule,
+      clientId: clientId.isEmpty ? monUid : clientId,
       clientNom: clientNom,
       clientTelephone: clientTelephone,
       jour: _jourSeul(jour),
@@ -166,6 +209,7 @@ class MarketplaceStore extends ChangeNotifier {
           'Apportez ${r.totalEspeces} DT en espèces et votre CIN.',
       r,
     );
+    _persister(r);
     notifyListeners();
   }
 
@@ -183,6 +227,7 @@ class MarketplaceStore extends ChangeNotifier {
       '${r.vehicule.loueur.nom} ne peut pas : $texte',
       r,
     );
+    _persister(r);
     notifyListeners();
   }
 
@@ -201,6 +246,7 @@ class MarketplaceStore extends ChangeNotifier {
       '${r.clientNom} a annulé ${r.vehicule.nom} (${r.creneau.libelle}).',
       r,
     );
+    _persister(r);
     notifyListeners();
   }
 
@@ -220,6 +266,7 @@ class MarketplaceStore extends ChangeNotifier {
       throw const ErreurMetier('Confirmez que les espèces sont reçues.');
     }
     r.remise = etat;
+    _persister(r);
     notifyListeners();
   }
 
@@ -246,6 +293,7 @@ class MarketplaceStore extends ChangeNotifier {
       'Le contrat a été envoyé par email aux deux parties.',
       r,
     );
+    _persister(r);
     notifyListeners();
     return contrat;
   }
@@ -263,6 +311,7 @@ class MarketplaceStore extends ChangeNotifier {
       '${r.clientNom} a rendu ${r.vehicule.nom} et laissé $note/5.',
       r,
     );
+    _persister(r);
     notifyListeners();
   }
 
@@ -278,6 +327,7 @@ class MarketplaceStore extends ChangeNotifier {
     required int caution,
     required String quartier,
     required Set<int> joursDisponibles,
+    Loueur? loueur,
   }) {
     if (nom.trim().isEmpty) {
       throw const ErreurMetier('Donnez un nom au véhicule.');
@@ -294,10 +344,10 @@ class MarketplaceStore extends ChangeNotifier {
       throw const ErreurMetier('Ouvrez au moins un jour de disponibilité.');
     }
     final v = Vehicule(
-      id: 'annonce-${_vehicules.length + 1}',
+      id: 'annonce-${DateTime.now().millisecondsSinceEpoch}',
       nom: nom.trim(),
       type: type,
-      loueur: _karim,
+      loueur: loueur ?? _karim,
       prixDemiJournee: prixDemiJournee,
       prixJournee: prixJournee,
       caution: caution,
@@ -308,8 +358,285 @@ class MarketplaceStore extends ChangeNotifier {
       joursDisponibles: joursDisponibles,
     );
     _vehicules.add(v);
+    final p = persistance;
+    if (p != null) {
+      p.publierVehicule(v).catchError(
+        (Object e) => debugPrint('Publication non enregistrée : $e'),
+      );
+    }
     notifyListeners();
     return v;
+  }
+
+  // ---------------------------------------------------------------------
+  // Synchronisation avec Firestore
+  // ---------------------------------------------------------------------
+
+  /// Comme [demanderReservation], puis attend l'enregistrement en ligne.
+  /// Si un autre téléphone a pris le créneau entre-temps, la demande est
+  /// retirée et l'erreur remonte à l'écran.
+  Future<Reservation> demanderReservationEnLigne({
+    required Vehicule vehicule,
+    required DateTime jour,
+    required Creneau creneau,
+    required String clientNom,
+    required String clientTelephone,
+  }) async {
+    final r = demanderReservation(
+      vehicule: vehicule,
+      jour: jour,
+      creneau: creneau,
+      clientNom: clientNom,
+      clientTelephone: clientTelephone,
+    );
+    final p = persistance;
+    if (p == null) return r;
+    try {
+      await p.creerReservation(r).timeout(const Duration(seconds: 15));
+      return r;
+    } catch (erreur) {
+      _reservations.remove(r);
+      _messages.removeWhere((m) => m.reservationId == r.id);
+      notifyListeners();
+      if (erreur is ErreurMetier) rethrow;
+      throw const ErreurMetier(
+        'Connexion impossible. Vérifiez Internet puis réessayez.',
+      );
+    }
+  }
+
+  void _persister(Reservation r) {
+    final p = persistance;
+    if (p == null) return;
+    p.mettreAJourReservation(r).catchError(
+      (Object e) => debugPrint('Réservation ${r.id} non enregistrée : $e'),
+    );
+  }
+
+  /// Demi-journées occupées par un créneau (la journée prend les deux).
+  static List<String> demiJournees(Creneau creneau) => switch (creneau) {
+        Creneau.matin => const ['matin'],
+        Creneau.apresMidi => const ['apresMidi'],
+        Creneau.journee => const ['matin', 'apresMidi'],
+      };
+
+  static String _date(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Identifiant du document `creneaux/{clé}` qui verrouille une
+  /// demi-journée : deux demandes sur le même créneau ne peuvent pas créer
+  /// le même document (règle Firestore « create » seulement).
+  static String cleVerrou(String vehiculeId, DateTime jour, String demi) =>
+      '${vehiculeId}_${_date(jour)}_$demi';
+
+  /// Réservation → document Firestore (types simples uniquement).
+  static Map<String, dynamic> reservationVersMap(Reservation r) => {
+        'vehiculeId': r.vehicule.id,
+        'loueurId': r.vehicule.loueur.id,
+        'clientId': r.clientId,
+        'clientNom': r.clientNom,
+        'clientTelephone': r.clientTelephone,
+        'numero': r.numero,
+        'jour': _date(r.jour),
+        'creneau': r.creneau.name,
+        'statut': r.statut.name,
+        'prix': r.prix,
+        'caution': r.caution,
+        'creeLe': r.creeLe.toIso8601String(),
+        'motifRefus': r.motifRefus,
+        'remise': r.remise == null
+            ? null
+            : {
+                'photos': r.remise!.photos,
+                'cinVerifiee': r.remise!.cinVerifiee,
+                'especesRecues': r.remise!.especesRecues,
+                'date': r.remise!.date.toIso8601String(),
+              },
+        'contrat': r.contrat == null
+            ? null
+            : {
+                'numero': r.contrat!.numero,
+                'signeLe': r.contrat!.signeLe.toIso8601String(),
+                'envoyeA': r.contrat!.envoyeA,
+              },
+        'note': r.note,
+      };
+
+  static Map<String, dynamic> vehiculeVersMap(Vehicule v) => {
+        'nom': v.nom,
+        'type': v.type.name,
+        'loueurId': v.loueur.id,
+        'loueurNom': v.loueur.nom,
+        'loueurType': v.loueur.type.name,
+        'loueurTelephone': v.loueur.telephone,
+        'prixDemiJournee': v.prixDemiJournee,
+        'prixJournee': v.prixJournee,
+        'caution': v.caution,
+        'quartier': v.quartier,
+        'adresseExacte': v.adresseExacte,
+        'latitude': v.latitude,
+        'longitude': v.longitude,
+        'joursDisponibles': v.joursDisponibles.toList()..sort(),
+        'actif': true,
+      };
+
+  static T _enum<T extends Enum>(List<T> valeurs, Object? nom, T defaut) {
+    for (final v in valeurs) {
+      if (v.name == nom) return v;
+    }
+    return defaut;
+  }
+
+  static DateTime? _dateLue(Object? texte) =>
+      texte is String ? DateTime.tryParse(texte) : null;
+
+  /// Annonce publiée par un autre téléphone.
+  void fusionnerVehiculeDistant(String id, Map<String, dynamic> d) {
+    if (vehicule(id) != null || d['actif'] == false) return;
+    try {
+      _vehicules.add(
+        Vehicule(
+          id: id,
+          nom: '${d['nom']}',
+          type: _enum(TypeVehicule.values, d['type'], TypeVehicule.trottinette),
+          loueur: Loueur(
+            id: '${d['loueurId']}',
+            nom: '${d['loueurNom'] ?? 'Loueur'}',
+            type: _enum(TypeLoueur.values, d['loueurType'], TypeLoueur.particulier),
+            telephone: '${d['loueurTelephone'] ?? ''}',
+          ),
+          prixDemiJournee: (d['prixDemiJournee'] as num).toInt(),
+          prixJournee: (d['prixJournee'] as num).toInt(),
+          caution: (d['caution'] as num).toInt(),
+          quartier: '${d['quartier']}',
+          adresseExacte: '${d['adresseExacte'] ?? d['quartier']}',
+          latitude: (d['latitude'] as num).toDouble(),
+          longitude: (d['longitude'] as num).toDouble(),
+          joursDisponibles: {
+            for (final j in (d['joursDisponibles'] as List? ?? const []))
+              (j as num).toInt(),
+          },
+        ),
+      );
+      notifyListeners();
+    } catch (erreur) {
+      debugPrint('Annonce $id ignorée (format inattendu) : $erreur');
+    }
+  }
+
+  /// Créneaux pris, tels que Firestore les connaît.
+  void fusionnerVerrous(Map<String, String> verrous) {
+    _verrousDistants
+      ..clear()
+      ..addAll(verrous);
+    notifyListeners();
+  }
+
+  /// Réservation créée ou modifiée sur un autre téléphone : on l'ajoute ou
+  /// on la met à jour, et on prévient l'utilisateur du changement.
+  void fusionnerReservationDistante(String id, Map<String, dynamic> d) {
+    final v = vehicule('${d['vehiculeId']}');
+    if (v == null) return;
+    final statut =
+        _enum(StatutReservation.values, d['statut'], StatutReservation.enAttente);
+    var r = reservation(id);
+    final nouvelle = r == null;
+    final ancienStatut = r?.statut;
+    if (r == null) {
+      final jour = DateTime.tryParse('${d['jour']}');
+      if (jour == null) return;
+      r = Reservation(
+        id: id,
+        numero: '${d['numero'] ?? id}',
+        vehicule: v,
+        clientId: '${d['clientId'] ?? ''}',
+        clientNom: '${d['clientNom'] ?? 'Client'}',
+        clientTelephone: '${d['clientTelephone'] ?? ''}',
+        jour: jour,
+        creneau: _enum(Creneau.values, d['creneau'], Creneau.journee),
+        creeLe: _dateLue(d['creeLe']) ?? DateTime.now(),
+        statut: statut,
+      );
+      _reservations.add(r);
+    }
+    r.statut = statut;
+    r.motifRefus = d['motifRefus'] as String?;
+    final remise = d['remise'];
+    if (remise is Map) {
+      r.remise = EtatDesLieux(
+        photos: (remise['photos'] as num? ?? 0).toInt(),
+        cinVerifiee: remise['cinVerifiee'] == true,
+        especesRecues: remise['especesRecues'] == true,
+        date: _dateLue(remise['date']) ?? DateTime.now(),
+      );
+    }
+    final contrat = d['contrat'];
+    if (contrat is Map) {
+      r.contrat = Contrat(
+        numero: '${contrat['numero']}',
+        signeLe: _dateLue(contrat['signeLe']) ?? DateTime.now(),
+        envoyeA: [for (final e in (contrat['envoyeA'] as List? ?? const [])) '$e'],
+      );
+    }
+    final note = d['note'];
+    if (note is num) r.note = note.toInt();
+
+    if (nouvelle && statut == StatutReservation.enAttente) {
+      _envoyerMessage(
+        'loueur',
+        'Nouvelle demande',
+        '${r.clientNom} souhaite louer ${v.nom} (${r.creneau.libelle}).',
+        r,
+      );
+    } else if (!nouvelle && ancienStatut != statut) {
+      _messageDeTransition(r);
+    }
+    notifyListeners();
+  }
+
+  void _messageDeTransition(Reservation r) {
+    final loueur = r.vehicule.loueur.nom;
+    switch (r.statut) {
+      case StatutReservation.acceptee:
+        _envoyerMessage(
+          'client',
+          '$loueur a accepté',
+          'Rendez-vous ${r.creneau.horaire} au ${r.vehicule.adresseExacte}. '
+              'Apportez ${r.totalEspeces} DT en espèces et votre CIN.',
+          r,
+        );
+      case StatutReservation.refusee:
+        _envoyerMessage(
+          'client',
+          'Demande refusée',
+          '$loueur ne peut pas : ${r.motifRefus ?? 'motif non précisé'}',
+          r,
+        );
+      case StatutReservation.annulee:
+        _envoyerMessage(
+          'loueur',
+          'Réservation annulée',
+          '${r.clientNom} a annulé ${r.vehicule.nom} (${r.creneau.libelle}).',
+          r,
+        );
+      case StatutReservation.enCours:
+        _envoyerMessage(
+          'client',
+          'Contrat ${r.numero} signé',
+          'Le contrat a été envoyé par email aux deux parties.',
+          r,
+        );
+      case StatutReservation.terminee:
+        _envoyerMessage(
+          'loueur',
+          'Véhicule rendu',
+          '${r.clientNom} a rendu ${r.vehicule.nom}'
+              '${r.note == null ? '' : ' et laissé ${r.note}/5'}.',
+          r,
+        );
+      case StatutReservation.enAttente:
+        break;
+    }
   }
 
   /// Pour les tests : repart des données de démonstration.
@@ -320,6 +647,7 @@ class MarketplaceStore extends ChangeNotifier {
       ..addAll(_vehiculesDemo());
     _reservations.clear();
     _messages.clear();
+    _verrousDistants.clear();
     _compteur = 411;
     notifyListeners();
   }

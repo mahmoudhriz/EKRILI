@@ -1,14 +1,26 @@
 rules_version = '2';
 
 // Règles de sécurité de la base EKRILI (Cloud Firestore).
-// Principe : chacun lit ce qui le concerne ; tout ce qui touche à l'argent,
-// aux statuts et aux créneaux passe par les Cloud Functions (séquences 2, 3, 4),
-// qui écrivent avec les droits administrateur et ne sont pas bloquées ici.
+//
+// Forfait gratuit Spark : pas de Cloud Functions. L'application écrit donc
+// elle-même, et ces règles vérifient chaque écriture :
+// - le client crée sa demande (statut « enAttente ») et peut l'annuler ;
+// - le loueur accepte ou refuse, fait la remise et signe le contrat ;
+// - un créneau pris est un document de `creneaux` : il ne peut être créé
+//   qu'une fois, donc deux personnes ne réservent jamais le même créneau.
+// Les véhicules de démonstration (loueurs « loueur-karim » et
+// « magasin-cycles-ennasr ») peuvent être gérés par tout compte connecté,
+// pour que la démo marche avec un seul téléphone.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function connecte() { return request.auth != null; }
     function moi(uid) { return connecte() && request.auth.uid == uid; }
+    function loueurDemo(id) { return id in ['loueur-karim', 'magasin-cycles-ennasr']; }
+    function estClient(data) { return connecte() && data.clientId == request.auth.uid; }
+    function estLoueur(data) {
+      return connecte() && (data.loueurId == request.auth.uid || loueurDemo(data.loueurId));
+    }
 
     // ---- Utilisateurs (classe Utilisateur + ProfilMagasin) ----
     match /utilisateurs/{uid} {
@@ -48,8 +60,7 @@ service cloud.firestore {
         && request.resource.data.loueurId == resource.data.loueurId;
       allow delete: if false;                          // on passe actif à false
 
-      // Créneaux (classe Disponibilite) : le loueur ouvre ou ferme,
-      // les réservations ne sont posées que par la Cloud Function.
+      // Créneaux (classe Disponibilite) : le loueur ouvre ou ferme ses jours.
       match /disponibilites/{creneau} {
         allow read: if connecte();
         allow write: if connecte()
@@ -58,28 +69,52 @@ service cloud.firestore {
       }
     }
 
-    // ---- Réservations (classe Reservation et ses compositions) ----
+    // ---- Réservations (classe Reservation) ----
     match /reservations/{id} {
-      function partie() {
-        return connecte() && (resource.data.clientId == request.auth.uid
-                              || resource.data.loueurId == request.auth.uid);
+      function inchange() {
+        return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['clientId', 'loueurId', 'vehiculeId', 'jour', 'creneau', 'prix', 'caution', 'numero']);
       }
-      allow read: if partie();
-      // Création, acceptation, refus : Cloud Functions uniquement.
-      allow create: if false;
-      // Le client peut seulement annuler une demande en attente ou acceptée.
-      allow update: if connecte() && resource.data.clientId == request.auth.uid
-        && resource.data.statut in ['enAttente', 'acceptee']
-        && request.resource.data.statut == 'annulee'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut']);
-      allow delete: if false;
+      function passe(de, vers) {
+        return resource.data.statut in de && request.resource.data.statut in vers;
+      }
 
-      match /{sousCollection}/{doc} {                  // paiement, etatsDesLieux, contrat
-        allow read: if connecte()
-          && (get(/databases/$(database)/documents/reservations/$(id)).data.clientId == request.auth.uid
-              || get(/databases/$(database)/documents/reservations/$(id)).data.loueurId == request.auth.uid);
-        allow write: if false;
-      }
+      allow read: if estClient(resource.data) || estLoueur(resource.data);
+
+      // Séquence 2 : le client envoie une demande.
+      allow create: if estClient(request.resource.data)
+        && request.resource.data.statut == 'enAttente'
+        && request.resource.data.creneau in ['matin', 'apresMidi', 'journee']
+        && request.resource.data.prix is int && request.resource.data.prix > 0
+        && request.resource.data.caution is int && request.resource.data.caution >= 0;
+
+      allow update: if inchange() && (
+        // Client : annuler, ou rendre le véhicule et noter.
+        (estClient(resource.data) && (
+          passe(['enAttente', 'acceptee'], ['annulee'])
+          || (passe(['enCours'], ['terminee'])
+              && request.resource.data.note is int
+              && request.resource.data.note >= 1 && request.resource.data.note <= 5)))
+        // Loueur : séquence 3 (accepter, refuser avec motif) et séquence 4.
+        || (estLoueur(resource.data) && (
+          passe(['enAttente'], ['acceptee'])
+          || (passe(['enAttente'], ['refusee'])
+              && request.resource.data.motifRefus is string
+              && request.resource.data.motifRefus.size() > 0)
+          || passe(['acceptee'], ['acceptee', 'enCours'])
+          || passe(['enCours'], ['enCours', 'terminee'])))
+      );
+      allow delete: if false;
+    }
+
+    // ---- Créneaux pris (une demi-journée par document) ----
+    match /creneaux/{cle} {
+      allow read: if connecte();
+      allow create: if connecte() && request.resource.data.clientId == request.auth.uid;
+      allow update: if false;
+      allow delete: if connecte() && (resource.data.clientId == request.auth.uid
+                                      || resource.data.loueurId == request.auth.uid
+                                      || loueurDemo(resource.data.loueurId));
     }
 
     // ---- Avis (classe Avis) ----

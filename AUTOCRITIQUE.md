@@ -77,9 +77,26 @@ L'application **ressemblait** au prototype de l'Objectif 3, mais le parcours ét
 | Signifiance des codes | Statut en couleur et en texte, cyan particulier / violet magasin, « Déjà réservé », « Fermé » |
 | Compatibilité | +216, CIN à 8 chiffres, DT, espèces, français |
 
-## 5. Ce qui reste (hors du code de l'application)
+## 5. Backend Firebase (branché le 6 décembre 2026)
 
-1. **Brancher Firebase** : créer le projet `ekrili-supcom`, lancer `flutterfire configure`, puis remplacer le stockage en mémoire de `MarketplaceStore` par Firestore (mêmes champs). En démo, les réservations sont perdues à la fermeture de l'application.
-2. **Envoi réel de l'email et des notifications push** : Cloud Function déclenchée par la signature (contrat PDF) et FCM.
-3. **Caution** : le code et Firebase utilisent 150 DT ; le prototype de l'Objectif 3 affichait 100 DT. À trancher en équipe (une seule ligne : `TarifsDemo.caution`).
-4. **Publication Play Store** : clé de signature de release.
+Projet Firebase `ekrili-supcom`, forfait gratuit Spark, base Firestore en `europe-west1`.
+
+| Élément | État |
+|---|---|
+| Connexion de l'application (Android) | `lib/firebase_options.dart` + `android/app/google-services.json` |
+| Identité de chaque téléphone | Firebase Auth anonyme (les règles exigent un utilisateur connecté) |
+| Réservations partagées entre téléphones | `reservations/{id}`, écoutées en direct (`PersistanceFirestore`) |
+| Un créneau ne peut pas être pris deux fois | `creneaux/{vehicule_date_demi}` : document créé une seule fois, refusé ensuite par les règles |
+| Annonces publiées | `vehicules/{id}`, visibles par tous les comptes connectés |
+| Règles de sécurité | `firebase/firestore.rules`, publiées dans la console |
+| Connexion par téléphone (SMS) | Activée dans Firebase, numéro de test `+216 98 123 456` / code `123456` ; l'écran d'inscription utilise encore le code démo |
+
+Sans réseau, ou sur la version web, l'application continue en mémoire comme avant.
+
+## 6. Ce qui reste
+
+1. **Inscription par vrai SMS** avec Firebase Auth (l'activation est faite ; il faut l'empreinte SHA-1 de la clé de signature et remplacer le code démo dans l'écran d'inscription).
+2. **Envoi réel de l'email du contrat et des notifications push** : Cloud Functions, donc forfait Blaze.
+3. **Adresse exacte** : elle est stockée dans l'annonce ; l'application ne l'affiche qu'après acceptation, mais un compte connecté pourrait la lire dans la base. À déplacer dans la réservation acceptée.
+4. **Caution** : 150 DT dans le code, 100 DT sur le prototype. À trancher en équipe (`TarifsDemo.caution`).
+5. **Publication Play Store** : clé de signature de release.
