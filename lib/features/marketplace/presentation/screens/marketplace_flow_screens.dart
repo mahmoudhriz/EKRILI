@@ -462,7 +462,7 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
     setState(() => _envoiEnCours = true);
     try {
       final client = clientConnecte();
-      final reservation = _store.demanderReservation(
+      final reservation = await _store.demanderReservationEnLigne(
         vehicule: _vehicule,
         jour: jour,
         creneau: creneau,
@@ -881,13 +881,20 @@ class OwnerDashboardScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: _store,
       builder: (context, _) {
-        final demandes = _store.demandesEnAttente;
+        // Seulement ce que ce téléphone a le droit de gérer en tant que loueur.
+        final demandes = _store.demandesEnAttente
+            .where((r) => _store.gereLoueur(r.vehicule.loueur))
+            .toList();
         final aVenir = _store.reservations
             .where(
               (r) =>
-                  r.statut == StatutReservation.acceptee ||
-                  r.statut == StatutReservation.enCours,
+                  _store.gereLoueur(r.vehicule.loueur) &&
+                  (r.statut == StatutReservation.acceptee ||
+                      r.statut == StatutReservation.enCours),
             )
+            .toList();
+        final mesVehicules = _store.vehicules
+            .where((v) => _store.gereLoueur(v.loueur))
             .toList();
 
         return _RentalPage(
@@ -1133,7 +1140,7 @@ class OwnerDashboardScreen extends StatelessWidget {
                 onAction: () => context.push(MarketplacePaths.publish),
               ),
               const SizedBox(height: 8),
-              for (final v in _store.vehicules) ...[
+              for (final v in mesVehicules) ...[
                 _VehicleListTile(
                   vehicule: v,
                   occupation: _store.occupationSemaine(v),
@@ -2102,6 +2109,14 @@ class _PublishListingScreenState extends State<PublishListingScreen> {
             ? 'Ariana'
             : _quartier.text.trim(),
         joursDisponibles: Set.of(_jours),
+        loueur: _store.monUid.isEmpty
+            ? null
+            : Loueur(
+                id: _store.monUid,
+                nom: clientConnecte().nom,
+                type: TypeLoueur.particulier,
+                telephone: clientConnecte().telephone,
+              ),
       );
       _afficherInfo(context, '« ${vehicule.nom} » est publiée.');
       context.go(MarketplacePaths.owner);

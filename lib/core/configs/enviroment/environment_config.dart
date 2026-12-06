@@ -5,6 +5,10 @@ class EnvConfig {
   static bool get demoMode =>
       dotenv.maybeGet('DEMO_MODE')?.trim().toLowerCase() == 'true';
 
+  /// `FIREBASE=true` : annonces et réservations partagées via Firestore.
+  static bool get firebaseActif =>
+      dotenv.maybeGet('FIREBASE')?.trim().toLowerCase() == 'true';
+
   static String get apiBaseUrl =>
       dotenv.get('API_BASE_URL', fallback: 'http://10.0.2.2:8091/api');
   static String get apiBaseScooterUrl =>

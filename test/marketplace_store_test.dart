@@ -174,4 +174,37 @@ void main() {
       expect(store.vehicules, hasLength(5));
     });
   });
+
+  group('Synchronisation entre téléphones (Firestore)', () {
+    test('une réservation reçue d’un autre téléphone est reconstruite', () {
+      final r = reserver(Creneau.matin);
+      final document = MarketplaceStore.reservationVersMap(r);
+
+      final autreTelephone = MarketplaceStore();
+      autreTelephone.fusionnerReservationDistante(r.id, document);
+      final copie = autreTelephone.reservation(r.id)!;
+      expect(copie.creneau, Creneau.matin);
+      expect(copie.statut, StatutReservation.enAttente);
+      expect(autreTelephone.messages.first.destinataire, 'loueur');
+    });
+
+    test('l’acceptation distante prévient le client', () {
+      final r = reserver(Creneau.journee);
+      final document = MarketplaceStore.reservationVersMap(r)
+        ..['statut'] = 'acceptee';
+      store.fusionnerReservationDistante(r.id, document);
+      expect(r.statut, StatutReservation.acceptee);
+      expect(store.messages.first.titre, contains('a accepté'));
+    });
+
+    test('un créneau verrouillé ailleurs n’est plus libre', () {
+      expect(store.creneauLibre(ninebot, demain, Creneau.matin), isTrue);
+      store.fusionnerVerrous({
+        MarketplaceStore.cleVerrou(ninebot.id, demain, 'matin'): 'res-autre',
+      });
+      expect(store.creneauLibre(ninebot, demain, Creneau.matin), isFalse);
+      expect(store.creneauLibre(ninebot, demain, Creneau.journee), isFalse);
+      expect(store.creneauLibre(ninebot, demain, Creneau.apresMidi), isTrue);
+    });
+  });
 }
