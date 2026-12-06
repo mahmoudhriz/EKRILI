@@ -1,0 +1,177 @@
+import 'package:ekrili/features/marketplace/data/marketplace_store.dart';
+import 'package:ekrili/features/marketplace/domain/modeles.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Règles des diagrammes de séquence 2, 3 et 4, vérifiées sans écran.
+void main() {
+  late MarketplaceStore store;
+  late Vehicule ninebot;
+  final demain = DateTime.now().add(const Duration(days: 1));
+
+  /// Prochain dimanche (le magasin Cycles Ennasr est fermé ce jour-là).
+  DateTime prochainDimanche() {
+    var jour = DateTime.now().add(const Duration(days: 1));
+    while (jour.weekday != DateTime.sunday) {
+      jour = jour.add(const Duration(days: 1));
+    }
+    return jour;
+  }
+
+  Reservation reserver(Creneau creneau, {DateTime? jour}) =>
+      store.demanderReservation(
+        vehicule: ninebot,
+        jour: jour ?? demain,
+        creneau: creneau,
+        clientNom: 'Salma B.',
+        clientTelephone: '+21698123456',
+      );
+
+  setUp(() {
+    store = MarketplaceStore();
+    ninebot = store.vehicule('demo-3')!;
+  });
+
+  group('Modèle', () {
+    test('les quatre véhicules de démo suivent le diagramme de classes', () {
+      expect(store.vehicules, hasLength(4));
+      final velo = store.vehicule('demo-2')!;
+      expect(velo.type, TypeVehicule.velo);
+      expect(velo.loueur.estMagasin, isTrue);
+      expect(ninebot.loueur.type, TypeLoueur.particulier);
+    });
+
+    test('la journée chevauche le matin et l’après-midi', () {
+      expect(Creneau.journee.chevauche(Creneau.matin), isTrue);
+      expect(Creneau.matin.chevauche(Creneau.apresMidi), isFalse);
+    });
+  });
+
+  group('Séquence 2 : demande de réservation', () {
+    test('une demande bloque le créneau (cas A1)', () {
+      final r = reserver(Creneau.journee);
+      expect(r.statut, StatutReservation.enAttente);
+      expect(r.totalEspeces, ninebot.prixJournee + ninebot.caution);
+      expect(store.creneauLibre(ninebot, demain, Creneau.matin), isFalse);
+      expect(
+        () => reserver(Creneau.apresMidi),
+        throwsA(isA<ErreurMetier>()),
+      );
+    });
+
+    test('le matin et l’après-midi peuvent être loués séparément', () {
+      reserver(Creneau.matin);
+      expect(store.creneauLibre(ninebot, demain, Creneau.apresMidi), isTrue);
+      reserver(Creneau.apresMidi);
+      expect(store.reservations, hasLength(2));
+    });
+
+    test('un jour fermé par le loueur n’est pas réservable', () {
+      final magasin = store.vehicule('demo-2')!;
+      expect(
+        store.creneauLibre(magasin, prochainDimanche(), Creneau.matin),
+        isFalse,
+      );
+    });
+
+    test('le loueur reçoit un message', () {
+      reserver(Creneau.journee);
+      expect(store.messages.first.destinataire, 'loueur');
+    });
+  });
+
+  group('Séquence 3 : réponse du loueur', () {
+    test('accepter révèle l’adresse exacte au client', () {
+      final r = reserver(Creneau.journee);
+      expect(r.adresseVisible, isFalse);
+      store.accepter(r.id);
+      expect(r.statut, StatutReservation.acceptee);
+      expect(r.adresseVisible, isTrue);
+      expect(store.messages.first.destinataire, 'client');
+      expect(store.messages.first.texte, contains(ninebot.adresseExacte));
+    });
+
+    test('refuser exige un motif et libère le créneau', () {
+      final r = reserver(Creneau.journee);
+      expect(() => store.refuser(r.id, '  '), throwsA(isA<ErreurMetier>()));
+      store.refuser(r.id, 'En réparation');
+      expect(r.statut, StatutReservation.refusee);
+      expect(r.motifRefus, 'En réparation');
+      expect(store.creneauLibre(ninebot, demain, Creneau.journee), isTrue);
+    });
+
+    test('le client peut annuler (cas A3)', () {
+      final r = reserver(Creneau.journee);
+      store.annuler(r.id);
+      expect(r.statut, StatutReservation.annulee);
+      expect(store.creneauLibre(ninebot, demain, Creneau.journee), isTrue);
+    });
+  });
+
+  group('Séquence 4 : remise, contrat et retour', () {
+    test('le parcours complet aboutit à une location terminée', () {
+      final r = reserver(Creneau.journee);
+      expect(
+        () => store.signerContrat(r.id, emailClient: 'salma@test.tn'),
+        throwsA(isA<ErreurMetier>()),
+        reason: 'pas de contrat avant acceptation',
+      );
+      store.accepter(r.id);
+
+      EtatDesLieux etat({int photos = 4, bool cin = true}) => EtatDesLieux(
+        photos: photos,
+        cinVerifiee: cin,
+        especesRecues: true,
+        date: DateTime.now(),
+      );
+      expect(
+        () => store.enregistrerRemise(r.id, etat(photos: 3)),
+        throwsA(isA<ErreurMetier>()),
+      );
+      expect(
+        () => store.enregistrerRemise(r.id, etat(cin: false)),
+        throwsA(isA<ErreurMetier>()),
+      );
+      store.enregistrerRemise(r.id, etat());
+
+      final contrat = store.signerContrat(r.id, emailClient: 'salma@test.tn');
+      expect(r.statut, StatutReservation.enCours);
+      expect(contrat.envoyeA, hasLength(2), reason: 'email aux deux parties');
+
+      store.terminer(r.id, note: 5);
+      expect(r.statut, StatutReservation.terminee);
+      expect(r.note, 5);
+      expect(store.creneauLibre(ninebot, demain, Creneau.journee), isTrue);
+    });
+  });
+
+  group('Espace loueur : publier une annonce', () {
+    test('les prix incohérents sont refusés', () {
+      expect(
+        () => store.publier(
+          nom: 'Vélo test',
+          type: TypeVehicule.velo,
+          prixDemiJournee: 20,
+          prixJournee: 10,
+          caution: 100,
+          quartier: 'Ariana',
+          joursDisponibles: {1},
+        ),
+        throwsA(isA<ErreurMetier>()),
+      );
+    });
+
+    test('une annonce valide est ajoutée', () {
+      final v = store.publier(
+        nom: 'Vélo test',
+        type: TypeVehicule.velo,
+        prixDemiJournee: 10,
+        prixJournee: 18,
+        caution: 100,
+        quartier: 'Ariana',
+        joursDisponibles: {1, 2, 3},
+      );
+      expect(store.vehicule(v.id), isNotNull);
+      expect(store.vehicules, hasLength(5));
+    });
+  });
+}

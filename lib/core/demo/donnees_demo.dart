@@ -38,6 +38,15 @@ abstract final class DonneesDemo {
         },
       };
 
+  /// CIN déjà inscrites. 12345678 sert à montrer le cas « compte existant »
+  /// du diagramme de séquence 1 corrigé (chercherUtilisateur(CIN)).
+  static final Set<String> _cinsInscrites = {'12345678'};
+
+  static bool cinDejaInscrite(String cin) =>
+      _cinsInscrites.contains(cin.trim());
+
+  static void inscrireCin(String cin) => _cinsInscrites.add(cin.trim());
+
   static Map<String, dynamic> compteCree() => {
         'status': 'success',
         'message': 'Compte créé (mode démo)',

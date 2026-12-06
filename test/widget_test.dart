@@ -5,7 +5,7 @@ import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 import 'package:ekrili/core/di/service_locator/service_locator.dart';
 import 'package:ekrili/common/router/app_router.dart';
 import 'package:ekrili/features/home/data/model/user_model.dart';
-import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/features/marketplace/data/marketplace_store.dart';
 import 'package:ekrili/features/marketplace/presentation/screens/marketplace_flow_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,21 +37,10 @@ void main() {
   testWidgets('Booking total updates when the rental slot changes', (
     WidgetTester tester,
   ) async {
-    final scooter = Scooter(
-      id: 'demo-scooter',
-      name: 'Ninebot E2',
-      location: '36.89,10.18',
-      lastStation: 'En Nekhilet',
-      batteryLevel: 82,
-      status: 'available',
-      createdAt: DateTime(2026),
-      updatedAt: DateTime(2026),
-      createdBy: 'demo',
-      lastUpdatedBy: 'demo',
-    );
+    final vehicule = MarketplaceStore.instance.vehicule('demo-3')!;
 
     await tester.pumpWidget(
-      MaterialApp(home: BookingSlotScreen(scooter: scooter)),
+      MaterialApp(home: BookingSlotScreen(vehicule: vehicule)),
     );
     await tester.pumpAndSettle();
 

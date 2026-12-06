@@ -91,7 +91,17 @@ class AuthApiService {
 
   Future<Either<ApiException, Map<String, dynamic>>> registerUser(
       CreateUserRequest createUserRequest) async {
-    if (EnvConfig.demoMode) return Right(DonneesDemo.compteCree());
+    if (EnvConfig.demoMode) {
+      // chercherUtilisateur(CIN) avant l'envoi du SMS (séquence 1 corrigée).
+      if (DonneesDemo.cinDejaInscrite(createUserRequest.cin)) {
+        return Left(ApiException(
+          'Un compte existe déjà avec cette CIN. '
+          'Connectez-vous avec votre numéro de téléphone.',
+        ));
+      }
+      DonneesDemo.inscrireCin(createUserRequest.cin);
+      return Right(DonneesDemo.compteCree());
+    }
     try {
       final payload = createUserRequest.toJson();
       AppLogger.log('Request payload: ${jsonEncode(payload)}');
