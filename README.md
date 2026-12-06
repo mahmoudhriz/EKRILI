@@ -20,6 +20,17 @@ Pour utiliser le vrai serveur, mettre `DEMO_MODE=false` et renseigner les adress
 
 Tests : `flutter test`
 
+## Télécharger l'application (APK)
+
+À chaque push sur `main`, GitHub construit l'application tout seul (`.github/workflows/build.yml`) :
+
+1. Sur GitHub, onglet **Actions**, puis le dernier passage « Construire EKRILI » (coche verte).
+2. En bas, section **Artifacts** : télécharger **EKRILI-android-apk**.
+3. Dézipper, envoyer `app-release.apk` sur un téléphone Android et l'ouvrir pour l'installer
+   (autoriser « sources inconnues » si le téléphone le demande).
+
+Le bouton **Run workflow** dans l'onglet Actions relance la construction à tout moment.
+
 ## Organisation du code
 
 Chaque fonctionnalité est rangée en trois couches :

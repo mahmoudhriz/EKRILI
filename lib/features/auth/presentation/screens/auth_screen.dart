@@ -276,22 +276,26 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   }
 
   Future<void> _selectDate(BuildContext context) async {
-    final DateTime? picked = await showDatePicker(
+    // Il faut avoir au moins 18 ans. Avant, la date proposée à l'ouverture
+    // (aujourd'hui moins 6 570 jours) tombait APRÈS la date maximale à cause
+    // des années bissextiles : Flutter refusait d'ouvrir le calendrier.
+    final maintenant = DateTime.now();
+    final dateMax = DateTime(maintenant.year - 18, maintenant.month, maintenant.day);
+    final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now().subtract(
-        const Duration(days: 6570),
-      ), // 18 years ago
-      firstDate: DateTime(1900),
-      lastDate: DateTime(
-        DateTime.now().year - 18,
-        DateTime.now().month,
-        DateTime.now().day,
-      ),
+      locale: const Locale('fr'),
+      initialDate: _selectedDate ?? DateTime(dateMax.year - 2, dateMax.month, dateMax.day),
+      firstDate: DateTime(1940),
+      lastDate: dateMax,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      helpText: 'Date de naissance',
+      cancelText: 'Annuler',
+      confirmText: 'Valider',
     );
     if (picked != null && picked != _selectedDate) {
       setState(() {
         _selectedDate = picked;
-        _dobController.text = DateFormat('yyyy-MM-dd').format(picked);
+        _dobController.text = DateFormat('dd/MM/yyyy').format(picked);
       });
     }
   }
@@ -306,6 +310,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
       child: TextFormField(
         controller: _dobController,
         readOnly: true,
+        // Toucher le champ ouvre aussi le calendrier, pas seulement l'icône.
+        onTap: () => _selectDate(context),
         decoration: InputDecoration(
           border: InputBorder.none,
           hintText: 'Date de naissance',

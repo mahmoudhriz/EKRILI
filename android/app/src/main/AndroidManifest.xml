@@ -1,6 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Internet : carte OpenStreetMap, polices, serveur. Sans cette ligne,
+         l'APK installé (version release) n'a pas accès au réseau. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Localisation : véhicules proches de l'utilisateur. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- Caméra : photos de l'état des lieux et scanner. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
-        android:label="ekrili"
+        android:label="EKRILI"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

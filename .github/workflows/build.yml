@@ -1,0 +1,61 @@
+# Construit EKRILI à chaque push : vérification du code, tests,
+# APK Android à installer et version web. Les fichiers produits se
+# téléchargent dans l'onglet « Actions » de GitHub.
+name: Construire EKRILI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:   # bouton « Run workflow » pour lancer à la main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Version de Flutter
+        run: flutter --version
+
+      - name: Dépendances
+        run: flutter pub get
+
+      - name: Analyse du code
+        # Les erreurs bloquent ; les avertissements de style s'affichent sans bloquer.
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Tests
+        run: flutter test
+
+      - name: APK Android
+        run: flutter build apk --release
+
+      - name: Version web
+        run: flutter build web --release
+
+      - name: Récupérer l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EKRILI-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: Récupérer la version web
+        uses: actions/upload-artifact@v4
+        with:
+          name: EKRILI-web
+          path: build/web
+          retention-days: 30
