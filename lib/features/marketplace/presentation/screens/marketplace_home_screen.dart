@@ -3,13 +3,14 @@ import 'package:ekrili/common/widgets/drawer/app_drawer.dart';
 import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 import 'package:ekrili/core/di/service_locator/service_locator.dart';
 import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
-import 'package:ekrili/features/marketplace/domain/tarifs_demo.dart';
+import 'package:ekrili/features/marketplace/data/marketplace_store.dart';
+import 'package:ekrili/features/marketplace/domain/modeles.dart';
 import 'package:ekrili/features/home/presentation/provider/location_provider.dart';
 import 'package:ekrili/features/home/presentation/provider/scooter_provider.dart';
 import 'package:ekrili/features/home/presentation/widgets/map_view.dart';
 import 'package:ekrili/features/marketplace/presentation/screens/marketplace_flow_screens.dart';
+import 'package:ekrili/features/marketplace/presentation/screens/mes_reservations_screen.dart';
 import 'package:ekrili/features/marketplace/presentation/widgets/prototype_widgets.dart';
-import 'package:ekrili/features/notifications/presentation/modals/notification_modal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -26,6 +27,53 @@ class MarketplaceHomeScreen extends ConsumerStatefulWidget {
 class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
   String _selectedFilter = 'Tous';
   DateTime _selectedDate = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    // Une annonce publiée ou un créneau réservé met la liste à jour.
+    MarketplaceStore.instance.addListener(_rafraichir);
+  }
+
+  @override
+  void dispose() {
+    MarketplaceStore.instance.removeListener(_rafraichir);
+    super.dispose();
+  }
+
+  void _rafraichir() {
+    if (mounted) setState(() {});
+  }
+
+  /// Véhicules de l'API + annonces publiées ici, filtrés par catégorie et
+  /// par date (le loueur doit avoir ouvert ce jour-là), triés par distance.
+  List<Vehicule> _annonces(List<Scooter> scooters, Position? position) {
+    final store = MarketplaceStore.instance;
+    final liste = <Vehicule>[
+      for (final scooter in scooters)
+        if (scooter.status == 'available') store.vehiculePourScooter(scooter),
+    ];
+    for (final v in store.vehicules) {
+      if (!liste.any((x) => x.id == v.id) && v.id.startsWith('annonce-')) {
+        liste.add(v);
+      }
+    }
+    final filtres = liste.where((v) {
+      if (!v.disponibleLe(_selectedDate)) return false;
+      return switch (_selectedFilter) {
+        'Trottinettes' => v.type == TypeVehicule.trottinette,
+        'Vélos électriques' => v.type == TypeVehicule.velo,
+        'Magasins' => v.loueur.estMagasin,
+        _ => true,
+      };
+    }).toList();
+    if (position != null) {
+      filtres.sort(
+        (a, b) => _distance(position, a).compareTo(_distance(position, b)),
+      );
+    }
+    return filtres;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +154,7 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
                               child: Text(
                                 scootersAsync.valueOrNull == null
                                     ? 'Des véhicules disponibles autour de vous'
-                                    : '${scootersAsync.valueOrNull!.where((s) => s.status == 'available').length} véhicules disponibles',
+                                    : '${_annonces(scootersAsync.valueOrNull!, position).length} véhicule(s) disponible(s) le ${_dateLabel(_selectedDate)}',
                                 style: const TextStyle(
                                   color: PrototypeColors.muted,
                                   fontSize: 12,
@@ -121,28 +169,11 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
                       padding: const EdgeInsets.fromLTRB(14, 0, 14, 22),
                       sliver: scootersAsync.when(
                         data: (scooters) {
-                          final available =
-                              scooters
-                                  .where(
-                                    (scooter) => scooter.status == 'available',
-                                  )
-                                  .toList()
-                                ..sort((first, second) {
-                                  if (position == null) return 0;
-                                  return _distance(
-                                    position,
-                                    first,
-                                  ).compareTo(_distance(position, second));
-                                });
-                          final filtered =
-                              _selectedFilter == 'Tous' ||
-                                  _selectedFilter == 'Trottinettes'
-                              ? available
-                              : <Scooter>[];
+                          final filtered = _annonces(scooters, position);
                           if (filtered.isEmpty) {
                             return const SliverToBoxAdapter(
                               child: _EmptyListings(
-                                message: 'Aucun véhicule de cette catégorie à proximité.',
+                                message: 'Aucun véhicule de cette catégorie libre ce jour-là.',
                               ),
                             );
                           }
@@ -151,7 +182,7 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
                             itemBuilder: (context, index) => Padding(
                               padding: const EdgeInsets.only(bottom: 9),
                               child: _ListingTile(
-                                scooter: filtered[index],
+                                vehicule: filtered[index],
                                 distance: position == null
                                     ? null
                                     : _distance(position, filtered[index]),
@@ -244,12 +275,7 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
                       ),
                       _MapIconButton(
                         icon: Icons.notifications_none_rounded,
-                        onTap: () => showModalBottomSheet<void>(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const NotificationModal(),
-                        ),
+                        onTap: () => afficherMessages(context),
                         showDot: true,
                       ),
                     ],
@@ -351,12 +377,6 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
                   icon: Icons.my_location_rounded,
                   onTap: () => ref.invalidate(userLocationProvider),
                 ),
-                const SizedBox(height: 9),
-                _MapIconButton(
-                  icon: Icons.qr_code_scanner_rounded,
-                  onTap: () => context.push('/scanner'),
-                  filled: true,
-                ),
               ],
             ),
           ),
@@ -423,7 +443,7 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
               ),
               const SizedBox(height: 14),
               const Text(
-                'Disponibilité',
+                'Catégorie',
                 style: TextStyle(
                   color: PrototypeColors.muted,
                   fontWeight: FontWeight.w700,
@@ -431,7 +451,7 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
               ),
               Wrap(
                 spacing: 8,
-                children: ['Tous', 'Trottinettes', 'Vélos électriques']
+                children: ['Tous', 'Trottinettes', 'Vélos électriques', 'Magasins']
                     .map(
                       (label) => ChoiceChip(
                         label: Text(label),
@@ -453,12 +473,12 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
     );
   }
 
-  double _distance(Position position, Scooter scooter) =>
+  double _distance(Position position, Vehicule vehicule) =>
       Geolocator.distanceBetween(
         position.latitude,
         position.longitude,
-        scooter.latitude,
-        scooter.longitude,
+        vehicule.latitude,
+        vehicule.longitude,
       );
 
   String _dateLabel(DateTime date) {
@@ -482,18 +502,19 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
 }
 
 class _ListingTile extends StatelessWidget {
-  final Scooter scooter;
+  final Vehicule vehicule;
   final double? distance;
   final VoidCallback onTap;
 
   const _ListingTile({
-    required this.scooter,
+    required this.vehicule,
     required this.distance,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final loueur = vehicule.loueur;
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(17),
@@ -504,14 +525,17 @@ class _ListingTile extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           child: Row(
             children: [
-              const PrototypeScooterArt(size: 66),
+              PrototypeScooterArt(
+                size: 66,
+                bicycle: vehicule.type == TypeVehicule.velo,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      scooter.name,
+                      vehicule.nom,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -521,29 +545,46 @@ class _ListingTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 3),
-                    const Row(
+                    Row(
                       children: [
                         CircleAvatar(
                           radius: 8,
-                          backgroundColor: PrototypeColors.soft,
+                          // Cyan pour les particuliers, violet pour les
+                          // magasins (signifiance des codes, prototype).
+                          backgroundColor: loueur.estMagasin
+                              ? const Color(0xFFEDE7FB)
+                              : PrototypeColors.softBlue,
+                          child: loueur.estMagasin
+                              ? const Icon(
+                                  Icons.storefront_outlined,
+                                  size: 10,
+                                  color: Color(0xFF6B4FD8),
+                                )
+                              : Text(
+                                  loueur.initiale,
+                                  style: const TextStyle(
+                                    color: PrototypeColors.ink,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
                           child: Text(
-                            'K',
-                            style: TextStyle(
-                              color: PrototypeColors.ink,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
+                            '${loueur.nom} ·',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: PrototypeColors.muted,
+                              fontSize: 10,
                             ),
                           ),
                         ),
-                        SizedBox(width: 5),
-                        Text(
-                          'Karim M. ·',
-                          style: TextStyle(
-                            color: PrototypeColors.muted,
-                            fontSize: 10,
-                          ),
+                        PrototypeRating(
+                          value: loueur.note
+                              .toStringAsFixed(1)
+                              .replaceAll('.', ','),
                         ),
-                        PrototypeRating(),
                       ],
                     ),
                     const SizedBox(height: 5),
@@ -554,25 +595,28 @@ class _ListingTile extends StatelessWidget {
                           color: PrototypeColors.muted,
                           size: 13,
                         ),
-                        Text(
-                          distance == null
-                              ? scooter.lastStation
-                              : _distanceLabel(distance!),
-                          style: const TextStyle(
-                            color: PrototypeColors.muted,
-                            fontSize: 10,
+                        Flexible(
+                          child: Text(
+                            distance == null
+                                ? vehicule.quartier
+                                : _distanceLabel(distance!),
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: PrototypeColors.muted,
+                              fontSize: 10,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Icon(
                           Icons.battery_5_bar_rounded,
-                          color: scooter.batteryLevel >= 30
+                          color: vehicule.batterie >= 30
                               ? const Color(0xFF0B8A63)
                               : PrototypeColors.gold,
                           size: 14,
                         ),
                         Text(
-                          '${scooter.batteryLevel} %',
+                          '${vehicule.batterie} %',
                           style: const TextStyle(
                             color: PrototypeColors.muted,
                             fontSize: 10,
@@ -584,22 +628,22 @@ class _ListingTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 7),
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
+                  const Text(
                     'dès',
                     style: TextStyle(color: PrototypeColors.muted, fontSize: 9),
                   ),
                   Text(
-                    '${TarifsDemo.demiJournee} DT',
-                    style: TextStyle(
+                    '${vehicule.prixDemiJournee} DT',
+                    style: const TextStyle(
                       color: PrototypeColors.ink,
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  Text(
+                  const Text(
                     'demi-journée',
                     style: TextStyle(color: PrototypeColors.muted, fontSize: 8),
                   ),
@@ -790,18 +834,13 @@ class _MarketplaceBottomBar extends StatelessWidget {
         _NavButton(
           icon: Icons.calendar_month_outlined,
           label: 'Réservations',
-          onTap: () => context.push(AppPaths.rideHistory),
+          onTap: () => context.push(MarketplacePaths.reservations),
         ),
         _AddListingButton(onTap: () => context.push(MarketplacePaths.publish)),
         _NavButton(
           icon: Icons.notifications_none_rounded,
           label: 'Alertes',
-          onTap: () => showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: Colors.transparent,
-            builder: (_) => const NotificationModal(),
-          ),
+          onTap: () => afficherMessages(context),
         ),
         _NavButton(
           icon: Icons.person_outline_rounded,

@@ -1,4 +1,5 @@
 import 'package:ekrili/core/configs/theme/app_colors.dart';
+import 'package:ekrili/core/error/api_exceptions.dart';
 import 'package:ekrili/features/auth/domain/entities/create_user_request.dart';
 import 'package:ekrili/features/auth/presentation/providers/auth_providers.dart';
 import 'package:ekrili/features/auth/presentation/providers/user_registeration_state.dart';
@@ -432,6 +433,26 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
   Widget build(BuildContext context) {
     final authMode = ref.watch(authModeProvider);
     final authState = ref.watch(authControllerProvider);
+
+    // Gestion des erreurs : avant, un échec (CIN déjà inscrite, réseau…)
+    // arrêtait le chargement sans rien dire à l'utilisateur.
+    ref.listen<AsyncValue<void>>(authControllerProvider, (previous, next) {
+      if (!next.hasError) return;
+      final erreur = next.error;
+      final message = erreur is AuthException
+          ? erreur.message
+          : erreur is ApiException
+          ? erreur.message
+          : 'Une erreur est survenue. Réessayez.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Colors.red[400],
+          margin: const EdgeInsets.all(20),
+        ),
+      );
+    });
     final isLoading = authState is AsyncLoading;
 
     return Scaffold(

@@ -7,6 +7,9 @@ import 'package:ekrili/features/auth/presentation/screens/otp_verification_scree
 import 'package:ekrili/features/marketplace/presentation/screens/marketplace_home_screen.dart';
 import 'package:ekrili/features/marketplace/presentation/screens/marketplace_flow_screens.dart';
 import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
+import 'package:ekrili/features/marketplace/data/marketplace_store.dart';
+import 'package:ekrili/features/marketplace/domain/modeles.dart';
+import 'package:ekrili/features/marketplace/presentation/screens/mes_reservations_screen.dart';
 import 'package:ekrili/features/onboarding/presentation/welcome_screen.dart';
 import 'package:ekrili/features/profile/presentation/screens/profile_screen.dart';
 import 'package:ekrili/features/ride_history/presentation/screen/ride_history_screen.dart';
@@ -76,92 +79,64 @@ class AppRouter {
       ),
       GoRoute(
         path: MarketplacePaths.listing,
-        builder: (context, state) {
-          final scooter = state.extra;
-          if (scooter is! Scooter) {
-            return const _MissingListingScreen();
-          }
-          return ListingDetailScreen(scooter: scooter);
-        },
+        builder: (context, state) => _avecVehicule(
+          state,
+          (vehicule) => ListingDetailScreen(vehicule: vehicule),
+        ),
       ),
       GoRoute(
         path: MarketplacePaths.booking,
-        builder: (context, state) {
-          final scooter = state.extra;
-          if (scooter is! Scooter) {
-            return const _MissingListingScreen();
-          }
-          return BookingSlotScreen(scooter: scooter);
-        },
+        builder: (context, state) => _avecVehicule(
+          state,
+          (vehicule) => BookingSlotScreen(vehicule: vehicule),
+        ),
       ),
       GoRoute(
         path: MarketplacePaths.bookingSent,
-        builder: (context, state) {
-          final scooter = state.extra;
-          if (scooter is! Scooter) {
-            return const _MissingListingScreen();
-          }
-          return BookingSentScreen(scooter: scooter);
-        },
+        builder: (context, state) => _avecReservation(
+          state,
+          (reservation) => BookingSentScreen(reservation: reservation),
+        ),
       ),
       GoRoute(
         path: MarketplacePaths.owner,
-        builder: (context, state) {
-          final scooter = state.extra;
-          if (scooter is! Scooter) {
-            return const _MissingListingScreen();
-          }
-          return OwnerDashboardScreen(scooter: scooter);
-        },
+        builder: (context, state) => const OwnerDashboardScreen(),
       ),
       GoRoute(
         path: MarketplacePaths.handover,
-        builder: (context, state) {
-          final scooter = state.extra;
-          if (scooter is! Scooter) {
-            return const _MissingListingScreen();
-          }
-          return VehicleHandoverScreen(scooter: scooter);
-        },
+        builder: (context, state) => _avecReservation(
+          state,
+          (reservation) => VehicleHandoverScreen(reservation: reservation),
+        ),
       ),
       GoRoute(
         path: MarketplacePaths.contract,
-        builder: (context, state) {
-          final scooter = state.extra;
-          if (scooter is! Scooter) {
-            return const _MissingListingScreen();
-          }
-          return RentalContractScreen(scooter: scooter);
-        },
+        builder: (context, state) => _avecReservation(
+          state,
+          (reservation) => RentalContractScreen(reservation: reservation),
+        ),
       ),
       GoRoute(
         path: MarketplacePaths.active,
-        builder: (context, state) {
-          final scooter = state.extra;
-          if (scooter is! Scooter) {
-            return const _MissingListingScreen();
-          }
-          return RentalInProgressScreen(scooter: scooter);
-        },
+        builder: (context, state) => _avecReservation(
+          state,
+          (reservation) => RentalInProgressScreen(reservation: reservation),
+        ),
       ),
       GoRoute(
         path: MarketplacePaths.rentalReturn,
-        builder: (context, state) {
-          final scooter = state.extra;
-          if (scooter is! Scooter) {
-            return const _MissingListingScreen();
-          }
-          return RentalReturnScreen(scooter: scooter);
-        },
+        builder: (context, state) => _avecReservation(
+          state,
+          (reservation) => RentalReturnScreen(reservation: reservation),
+        ),
       ),
       GoRoute(
         path: MarketplacePaths.publish,
-        builder: (context, state) {
-          final scooter = state.extra;
-          return PublishListingScreen(
-            scooter: scooter is Scooter ? scooter : null,
-          );
-        },
+        builder: (context, state) => const PublishListingScreen(),
+      ),
+      GoRoute(
+        path: MarketplacePaths.reservations,
+        builder: (context, state) => const MesReservationsScreen(),
       ),
       GoRoute(
         path: MarketplacePaths.admin,
@@ -268,11 +243,43 @@ class AppRouter {
   static AuthNotifier get getAuthNotifier => authNotifier;
 }
 
+/// Les écrans reçoivent l'annonce ou la réservation par `extra`. Après un
+/// rechargement de la page web, `extra` est perdu : on affiche alors un
+/// message clair au lieu d'un écran cassé.
+Widget _avecVehicule(GoRouterState state, Widget Function(Vehicule) ecran) {
+  final extra = state.extra;
+  if (extra is Vehicule) return ecran(extra);
+  if (extra is Scooter) {
+    return ecran(MarketplaceStore.instance.vehiculePourScooter(extra));
+  }
+  return const _MissingListingScreen();
+}
+
+Widget _avecReservation(
+  GoRouterState state,
+  Widget Function(Reservation) ecran,
+) {
+  final extra = state.extra;
+  if (extra is Reservation) return ecran(extra);
+  return const _MissingListingScreen();
+}
+
 class _MissingListingScreen extends StatelessWidget {
   const _MissingListingScreen();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
-    body: Center(child: Text('Informations du véhicule indisponibles.')),
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Cette page a besoin d’une annonce ou d’une réservation.'),
+          TextButton(
+            onPressed: () => context.go(AppPaths.home),
+            child: const Text('Retour à l’accueil'),
+          ),
+        ],
+      ),
+    ),
   );
 }

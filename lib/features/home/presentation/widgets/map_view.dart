@@ -1,7 +1,11 @@
 import 'package:ekrili/features/home/presentation/provider/location_provider.dart';
 import 'package:ekrili/features/home/presentation/provider/scooter_provider.dart';
 import 'package:ekrili/features/home/presentation/widgets/location_permission_handler.dart';
+import 'package:ekrili/features/marketplace/data/marketplace_store.dart';
+import 'package:ekrili/features/marketplace/domain/modeles.dart';
+import 'package:ekrili/features/marketplace/presentation/screens/marketplace_flow_screens.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -43,100 +47,58 @@ class _MapViewState extends ConsumerState<MapView> {
           ),
         );
         scootersAsync.whenData((scooters) {
-          scooterMarkers = scooters.map((scooter) {
-            final scooterLatLng = LatLng(scooter.latitude, scooter.longitude);
-
+          scooterMarkers = scooters
+              .where((scooter) => scooter.status == 'available')
+              .map((scooter) {
+            final vehicule =
+                MarketplaceStore.instance.vehiculePourScooter(scooter);
+            // Prix sur chaque repère (guidage) ; violet pour les magasins,
+            // cyan pour les particuliers (signifiance des codes).
+            final couleur = vehicule.loueur.estMagasin
+                ? const Color(0xFF6B4FD8)
+                : const Color(0xFF0D1626);
             return Marker(
-              point: scooterLatLng,
-              width: 40, // Increased size
-              height: 40,
+              point: LatLng(vehicule.latitude, vehicule.longitude),
+              width: 76,
+              height: 34,
               child: GestureDetector(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            scooter.name,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.battery_charging_full,
-                                color: _getBatteryColor(scooter.batteryLevel),
-                                size: 16,
-                              ),
-                              const SizedBox(width: 4),
-                              Text('${scooter.batteryLevel}%'),
-                              const SizedBox(width: 16),
-                              Icon(
-                                scooter.status == 'available'
-                                    ? Icons.check_circle
-                                    : Icons.cancel,
-                                color: scooter.status == 'available'
-                                    ? Colors.green
-                                    : Colors.red,
-                                size: 16,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(scooter.status),
-                            ],
-                          ),
-                        ],
+                // Le client ouvre la fiche du véhicule depuis la carte.
+                onTap: () =>
+                    context.push(MarketplacePaths.listing, extra: vehicule),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: couleur,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: const [
+                      BoxShadow(
+                        offset: Offset(0, 2),
+                        blurRadius: 4,
+                        color: Colors.black26,
                       ),
-                      backgroundColor: Colors.black87,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        vehicule.type == TypeVehicule.velo
+                            ? Icons.electric_bike
+                            : Icons.electric_scooter,
+                        color: Colors.white,
+                        size: 15,
                       ),
-                      margin: const EdgeInsets.all(16),
-                      duration: const Duration(seconds: 3),
-                      action: SnackBarAction(
-                        label: 'SCAN',
-                        onPressed: () {
-                          // Navigate to scanner with scooter id
-                          // context.push('/scanner/${scooter.id}');
-                        },
-                        textColor: Colors.orangeAccent,
-                      ),
-                    ),
-                  );
-                },
-                child: Stack(
-                  children: [
-                    Icon(
-                      Icons.location_on,
-                      color: Colors.orange[700],
-                      size: 40, // Increased size
-                      shadows: const [
-                        Shadow(
-                          offset: Offset(0, 2),
-                          blurRadius: 4,
-                          color: Colors.black26,
-                        ),
-                      ],
-                    ),
-                    Positioned.fill(
-                      child: Align(
-                        alignment: Alignment.center,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Icon(
-                            Icons.electric_scooter,
-                            color: Colors.white,
-                            size: 20, // Increased size
-                          ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${vehicule.prixDemiJournee} DT',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
@@ -154,10 +116,10 @@ class _MapViewState extends ConsumerState<MapView> {
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.example.ekrili',
+              userAgentPackageName: 'tn.supcom.ekrili',
             ),
             MarkerLayer(
-              markers: [userMarker, ...scooterMarkers], // Combined markers
+              markers: [userMarker], // les véhicules sont dans la couche groupée
             ),
             MarkerClusterLayerWidget(
               options: MarkerClusterLayerOptions(
@@ -228,9 +190,5 @@ class _MapViewState extends ConsumerState<MapView> {
     super.dispose();
   }
 
-  Color _getBatteryColor(int level) {
-    if (level > 70) return Colors.green;
-    if (level > 30) return Colors.orange;
-    return Colors.red;
-  }
+
 }

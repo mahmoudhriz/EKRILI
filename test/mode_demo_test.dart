@@ -2,6 +2,7 @@ import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 import 'package:ekrili/core/demo/donnees_demo.dart';
 import 'package:ekrili/features/auth/data/repository/auth_repository_impl.dart';
 import 'package:ekrili/features/auth/data/sources/auth_service.dart';
+import 'package:ekrili/features/auth/domain/entities/create_user_request.dart';
 import 'package:ekrili/features/home/data/service/scooter_service.dart';
 import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -68,5 +69,22 @@ void main() {
     expect(vehicules, hasLength(4));
     expect(vehicules.every((v) => v.status == 'available'), isTrue);
     expect(vehicules.every((v) => v.latitude > 36 && v.latitude < 37), isTrue);
+  });
+
+  test('mode démo : une CIN déjà inscrite est refusée avant le SMS', () async {
+    final service = AuthApiService(_pasDeReseau);
+    CreateUserRequest demande(String cin) => CreateUserRequest(
+      firstName: 'Test',
+      lastName: 'Ekrili',
+      email: 'test@ekrili.tn',
+      phoneNumber: '+21650000000',
+      cin: cin,
+      password: '',
+      dateOfBirth: DateTime.utc(2003, 5, 14),
+      gender: 'Female',
+    );
+    expect((await service.registerUser(demande('12345678'))).isLeft(), isTrue);
+    expect((await service.registerUser(demande('87654321'))).isRight(), isTrue);
+    expect((await service.registerUser(demande('87654321'))).isLeft(), isTrue);
   });
 }
