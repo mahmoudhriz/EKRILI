@@ -28,6 +28,15 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
   String _selectedFilter = 'Tous';
   DateTime _selectedDate = DateTime.now();
 
+  /// Pilote le panneau de la liste (bouton « Voir la carte »).
+  final DraggableScrollableController _feuille =
+      DraggableScrollableController();
+
+  /// Hauteur occupée en haut par le menu, la recherche et les filtres.
+  /// Le panneau ne doit jamais passer dessous, sinon sa poignée devient
+  /// inaccessible (cas du téléphone en paysage).
+  static const double _hauteurEntete = 215;
+
   @override
   void initState() {
     super.initState();
@@ -38,6 +47,7 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
   @override
   void dispose() {
     MarketplaceStore.instance.removeListener(_rafraichir);
+    _feuille.dispose();
     super.dispose();
   }
 
@@ -79,21 +89,30 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
   Widget build(BuildContext context) {
     final scootersAsync = ref.watch(scootersNotifierProvider);
     final position = ref.watch(userLocationProvider).valueOrNull;
-    final screenHeight = MediaQuery.sizeOf(context).height;
 
     return Scaffold(
       backgroundColor: PrototypeColors.background,
       drawer: const AppDrawer(),
-      body: Stack(
+      body: LayoutBuilder(
+        builder: (context, contraintes) {
+          // Tailles du panneau calculées sur la hauteur réellement
+          // disponible : en paysage, la liste s'arrête sous les filtres.
+          final hauteur = contraintes.maxHeight;
+          final paysage = hauteur < 520;
+          final max = ((hauteur - _hauteurEntete) / hauteur).clamp(.3, .76);
+          final min = paysage ? .1 : .2;
+          final depart = max <= .36 ? max * .6 : .36;
+          return Stack(
         children: [
           const Positioned.fill(child: MapView()),
           Positioned.fill(
             child: DraggableScrollableSheet(
-              initialChildSize: .36,
-              minChildSize: .23,
-              maxChildSize: .76,
+              controller: _feuille,
+              initialChildSize: depart,
+              minChildSize: min,
+              maxChildSize: max,
               snap: true,
-              snapSizes: const [.36, .76],
+              snapSizes: [depart],
               builder: (context, scrollController) => Container(
                 decoration: const BoxDecoration(
                   color: PrototypeColors.background,
@@ -136,12 +155,16 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
                                   ),
                                 ),
                                 TextButton.icon(
-                                  onPressed: () {},
+                                  onPressed: () => _feuille.animateTo(
+                                    min,
+                                    duration: const Duration(milliseconds: 280),
+                                    curve: Curves.easeOut,
+                                  ),
                                   icon: const Icon(
-                                    Icons.swap_vert_rounded,
+                                    Icons.map_outlined,
                                     size: 17,
                                   ),
-                                  label: const Text('Plus proches'),
+                                  label: const Text('Voir la carte'),
                                   style: TextButton.styleFrom(
                                     foregroundColor: PrototypeColors.muted,
                                     padding: EdgeInsets.zero,
@@ -370,7 +393,7 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
           ),
           Positioned(
             right: 15,
-            bottom: screenHeight * .39,
+            bottom: hauteur * (depart + .03),
             child: Column(
               children: [
                 _MapIconButton(
@@ -381,6 +404,8 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
             ),
           ),
         ],
+      );
+        },
       ),
       bottomNavigationBar: const _MarketplaceBottomBar(),
     );
