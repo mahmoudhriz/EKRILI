@@ -44,6 +44,8 @@ class MarketplaceStore extends ChangeNotifier {
   static const loueursDemo = ['loueur-karim', 'magasin-cycles-ennasr'];
 
   /// Ce téléphone peut-il gérer les annonces de ce loueur ?
+  bool estMonAnnonce(Vehicule v) => monUid.isNotEmpty && v.loueur.id == monUid;
+
   bool gereLoueur(Loueur loueur) =>
       monUid.isEmpty || loueur.id == monUid || loueursDemo.contains(loueur.id);
 
@@ -162,6 +164,10 @@ class MarketplaceStore extends ChangeNotifier {
     if (_jourSeul(jour).isBefore(aujourdHui)) {
       throw const ErreurMetier('Choisissez une date à partir d’aujourd’hui.');
     }
+    final client = clientId.isEmpty ? monUid : clientId;
+    if (client.isNotEmpty && vehicule.loueur.id == client) {
+      throw const ErreurMetier('C’est votre annonce : vous ne pouvez pas la réserver.');
+    }
     if (!creneauLibre(vehicule, jour, creneau)) {
       throw const ErreurMetier(
         'Ce créneau vient d’être réservé. Choisissez-en un autre.',
@@ -177,7 +183,7 @@ class MarketplaceStore extends ChangeNotifier {
       id: 'res-${maintenant.millisecondsSinceEpoch}-$_compteur',
       numero: 'EK-${maintenant.year}-$suffixe',
       vehicule: vehicule,
-      clientId: clientId.isEmpty ? monUid : clientId,
+      clientId: client,
       clientNom: clientNom,
       clientTelephone: clientTelephone,
       jour: _jourSeul(jour),
@@ -639,8 +645,7 @@ class MarketplaceStore extends ChangeNotifier {
     }
   }
 
-  /// Pour les tests : repart des données de démonstration.
-  @visibleForTesting
+  /// Repart des données de démonstration (tests, changement de compte).
   void reinitialiser() {
     _vehicules
       ..clear()

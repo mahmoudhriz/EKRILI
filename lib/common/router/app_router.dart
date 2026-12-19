@@ -12,12 +12,6 @@ import 'package:ekrili/features/marketplace/domain/modeles.dart';
 import 'package:ekrili/features/marketplace/presentation/screens/mes_reservations_screen.dart';
 import 'package:ekrili/features/onboarding/presentation/welcome_screen.dart';
 import 'package:ekrili/features/profile/presentation/screens/profile_screen.dart';
-import 'package:ekrili/features/ride_history/presentation/screen/ride_history_screen.dart';
-import 'package:ekrili/features/rides/data/model/ride_model.dart';
-import 'package:ekrili/features/rides/presentation/screens/active_ride_screen.dart';
-import 'package:ekrili/features/payment/presentation/screen/ride_payment_screen.dart';
-import 'package:ekrili/features/scanner/presentation/screens/qr_scanner.dart';
-import 'package:ekrili/features/wallet/presentation/screens/wallet_screen.dart';
 import 'package:ekrili/utils/logger.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -34,15 +28,10 @@ class AppPaths {
   static const String authOtp = 'otp';
   static const String profileSetup = '/auth/profile-setup';
   static const String home = '/home';
-  static const String scanner = '/scanner';
 
-  static const String activeRide = '/active-ride';
-  static const String rideHistory = '/ride-history';
-  static const String wallet = '/wallet';
   static const String profile = '/profile';
   static const String notifications = '/notifications';
   static const String settings = '/settings';
-  static const String ridePayment = '/ride-payment';
 }
 
 class AppRouter {
@@ -139,14 +128,6 @@ class AppRouter {
         builder: (context, state) => const MesReservationsScreen(),
       ),
       GoRoute(
-        path: MarketplacePaths.admin,
-        builder: (context, state) => const MarketplaceAdminScreen(),
-      ),
-      GoRoute(
-        path: AppPaths.scanner,
-        builder: (context, state) => const QRScannerScreen(),
-      ),
-      GoRoute(
         path: AppPaths.auth,
         builder: (context, state) => const AuthScreen(),
         routes: [
@@ -208,33 +189,8 @@ class AppRouter {
         ],
       ),
       GoRoute(
-        path: AppPaths.activeRide,
-        builder: (context, state) => const ActiveRideScreen(),
-      ),
-      GoRoute(
-        path: AppPaths.rideHistory,
-        builder: (context, state) => const RideHistoryScreen(),
-      ),
-      GoRoute(
-        path: AppPaths.wallet,
-        builder: (context, state) => const WalletScreen(),
-      ),
-      GoRoute(
         path: AppPaths.profile,
         builder: (context, state) => const ProfilePage(),
-      ),
-      GoRoute(
-        path: AppPaths.ridePayment,
-        builder: (context, state) {
-          AppLogger.log('Building RidePaymentScreen');
-          final ride = state.extra;
-          if (ride is! Ride) {
-            return const Scaffold(
-              body: Center(child: Text('Missing ride information')),
-            );
-          }
-          return RidePaymentScreen(ride: ride);
-        },
       ),
     ],
   );

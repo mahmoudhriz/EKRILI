@@ -38,10 +38,8 @@ dependencies:
   latlong2: ^0.9.1
   flutter_map_marker_cluster: ^1.4.0
 
-  mobile_scanner: ^6.0.2
   flutter_dotenv: ^5.2.1
   http: ^1.2.2
-  web_socket_channel: ^3.0.1
   dartz: ^0.10.1
   collection: ^1.19.0
   logger: ^2.5.0

@@ -12,3 +12,5 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Clé du projet (mot de passe public, voir app/build.gradle.kts)
+!app/ekrili-projet.jks

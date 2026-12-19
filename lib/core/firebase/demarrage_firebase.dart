@@ -25,11 +25,31 @@ Future<bool> demarrerFirebase() async {
           const Duration(seconds: 10),
         )).user;
     if (utilisateur == null) return false;
-    PersistanceFirestore(utilisateur.uid).brancher(MarketplaceStore.instance);
+    _active = PersistanceFirestore(utilisateur.uid)
+      ..brancher(MarketplaceStore.instance);
     AppLogger.log('Firebase connecté (uid ${utilisateur.uid})');
     return true;
   } catch (erreur) {
     AppLogger.error('Firebase indisponible, mode local', error: erreur);
     return false;
   }
+}
+
+PersistanceFirestore? _active;
+
+/// Donne à ce téléphone une nouvelle identité Firebase (nouveau compte créé
+/// sur un appareil qui en portait déjà un). Les réservations en mémoire de
+/// l'ancien compte sont oubliées. Renvoie le nouvel identifiant.
+Future<String?> nouvelleIdentiteFirebase() async {
+  final auth = FirebaseAuth.instance;
+  await _active?.debrancher();
+  final store = MarketplaceStore.instance
+    ..persistance = null
+    ..monUid = ''
+    ..reinitialiser();
+  await auth.signOut();
+  final utilisateur = (await auth.signInAnonymously()).user;
+  if (utilisateur == null) return null;
+  _active = PersistanceFirestore(utilisateur.uid)..brancher(store);
+  return utilisateur.uid;
 }
