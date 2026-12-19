@@ -1,5 +1,8 @@
 # Mettre EKRILI en ligne : Firebase et Render
 
+> Le projet Firebase `ekrili-supcom` existe déjà et l'application y est branchée (forfait gratuit Spark, sans Cloud Functions).
+> Ce guide sert à le refaire ailleurs, à remplir la base avec des données de démo, ou à publier la version web.
+
 Ce guide va dans l'ordre : d'abord la base de données (Firebase), ensuite le site web (Render).
 Les deux sont gratuits pour un projet étudiant.
 
@@ -16,8 +19,8 @@ La base suit le diagramme de classes de l'Objectif 4 :
 | `cins/{cin}` | recherche de la CIN (séquence 1 corrigée) | savoir si une CIN existe, sans liste | à l'inscription |
 | `vehicules/{id}` | Vehicule, Emplacement | utilisateurs connectés | le loueur du véhicule |
 | `vehicules/{id}/disponibilites/{jour_periode}` | Disponibilite | utilisateurs connectés | le loueur (ouvrir, fermer) |
-| `reservations/{id}` | Reservation | le client et le loueur | Cloud Functions ; le client peut annuler |
-| `reservations/{id}/paiement`, `etatsDesLieux`, `contrat` | Paiement, ÉtatDesLieux, Contrat | le client et le loueur | Cloud Functions |
+| `reservations/{id}` | Reservation, ÉtatDesLieux, Contrat | le client et le loueur | le client (créer, annuler, noter) et le loueur (accepter, refuser, remise, contrat), contrôlés par les règles |
+| `creneaux/{vehicule_date_demi}` | Disponibilite | utilisateurs connectés | création unique : un créneau ne peut pas être pris deux fois |
 | `avis/{id}` | Avis | utilisateurs connectés | l'auteur, note de 1 à 5 |
 | `notifications/{id}` | Notification | le destinataire | le destinataire, pour la marquer lue |
 
@@ -58,16 +61,10 @@ npm run seed
 
 Résultat : 3 utilisateurs, 4 véhicules avec leurs créneaux des 7 prochains jours, et une réservation en attente.
 
-### Brancher l'application (étape suivante du code)
+### Brancher l'application
 
-```
-dart pub global activate flutterfire_cli
-flutterfire configure --project=ekrili-supcom
-flutter pub add firebase_auth cloud_firestore firebase_storage
-```
-
-`flutterfire configure` crée `lib/firebase_options.dart`. Ensuite, on remplace les services du mode démo par
-des services Firebase dans la couche `data`. Les écrans ne changent pas.
+C'est fait : `lib/firebase_options.dart` et `android/app/google-services.json` pointent vers `ekrili-supcom`,
+et `assets/config/app.env` contient `FIREBASE=true`. Le détail est dans [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 2. Le site web sur Render
 
