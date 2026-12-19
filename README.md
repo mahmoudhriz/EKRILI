@@ -1,65 +1,175 @@
 # EKRILI
 
-Application mobile Flutter pour louer un vélo électrique ou une trottinette à un particulier ou à un magasin, à la demi-journée ou à la journée. Le paiement se fait en espèces à la remise, et un contrat est signé dans l'application.
+Application mobile pour louer un vélo électrique ou une trottinette électrique à un particulier ou à un magasin, en Tunisie.
+On réserve à l'avance un créneau (matin, après-midi ou journée), à un **prix fixe** connu avant de réserver.
+On paie **en espèces** à la remise, et un **contrat** est signé dans l'application.
 
 Projet mobile SUP'COM 2026/2027 · Encadrante : Dr. Maroua Nouioua
-Équipe : Taieb Dabbech, Raed Ben Betaieb, Rania Mediouni, Nour Elhadj, Mahmoud Hriz
+Équipe : Taieb Dabbech (coordinateur), Raed Ben Betaieb, Rania Mediouni, Nour Elhadj, Mahmoud Hriz
 
-## Lancer l'application
-
-1. Installer Flutter, puis vérifier avec `flutter doctor`.
-2. Dans le dossier du projet : `flutter pub get`
-3. `flutter run`, puis choisir Chrome, Windows ou un émulateur Android.
-
-Le fichier `assets/config/app.env` contient `DEMO_MODE=true` : **l'application tourne sans serveur**.
-- Inscription ou connexion avec n'importe quel numéro tunisien à 8 chiffres.
-- Le code SMS de démonstration est **123456**.
-- Quatre véhicules de démonstration apparaissent autour de Tunis.
-
-Pour utiliser le vrai serveur, mettre `DEMO_MODE=false` et renseigner les adresses de l'API dans `assets/config/app.env`.
-
-Tests : `flutter test`
-
-## Télécharger l'application (APK)
-
-À chaque push sur `main`, GitHub construit l'application tout seul (`.github/workflows/build.yml`) :
-
-1. Sur GitHub, onglet **Actions**, puis le dernier passage « Construire EKRILI » (coche verte).
-2. En bas, section **Artifacts** : télécharger **EKRILI-android-apk**.
-3. Dézipper, envoyer `app-release.apk` sur un téléphone Android et l'ouvrir pour l'installer
-   (autoriser « sources inconnues » si le téléphone le demande).
-
-Le bouton **Run workflow** dans l'onglet Actions relance la construction à tout moment.
-
-## Organisation du code
-
-Chaque fonctionnalité est rangée en trois couches :
-
-| Couche | Rôle | Exemple |
-|---|---|---|
-| `data` | parle au serveur (ou au mode démo) | `auth_service.dart` |
-| `domain` | les objets et les règles, sans Flutter | `create_user_request.dart` |
-| `presentation` | les écrans et leur état (Riverpod) | `auth_screen.dart` |
-
-Outils : Riverpod pour l'état, GoRouter pour la navigation, GetIt + injectable pour créer les services, Hive pour garder l'utilisateur connecté, flutter_map pour la carte OpenStreetMap.
-
-## Les écrans d'EKRILI
-
-| Écran | Fichier |
+| | |
 |---|---|
-| Accueil, inscription, code SMS | `features/onboarding`, `features/auth` |
-| Carte et liste des véhicules | `features/marketplace/.../marketplace_home_screen.dart` |
-| Fiche, créneau, demande envoyée | `marketplace_flow_screens.dart` |
-| Espace propriétaire, remise, contrat | `marketplace_flow_screens.dart` |
-| Location en cours, retour, publier une annonce | `marketplace_flow_screens.dart` |
+| Application | Flutter (Android, web) |
+| Backend | Firebase : Authentication + Cloud Firestore |
+| Carte | OpenStreetMap (flutter_map) |
+| Intégration continue | GitHub Actions : analyse, tests, APK, version web |
+| Architecture détaillée | [ARCHITECTURE.md](ARCHITECTURE.md) |
 
-Les prix d'exemple sont dans `features/marketplace/domain/tarifs_demo.dart`.
+---
 
-## Ce qui reste à faire
+## 1. Fonctionnalités
 
-- Remplacer le modèle `Scooter` (trottinette en libre-service) par la classe `Vehicule` du diagramme de classes : loueur, type, prix, caution, disponibilités.
-- Créer de vraies réservations quand on appuie sur « Envoyer la demande ».
-- Choisir le serveur : Firebase, comme dans les diagrammes, ou l'API actuelle.
-- Retirer, après accord de l'équipe, les fonctions hors projet : scan QR, portefeuille, codes promo.
+### Côté client
+- **Explorer** les véhicules sur la carte et dans la liste. Le prix est affiché sur chaque repère, en violet pour les magasins.
+- **Filtrer** par type (trottinettes, vélos électriques, magasins) et par date : seuls les véhicules ouverts ce jour-là apparaissent.
+- **Réserver un créneau** sur 7 jours. Un créneau déjà pris est grisé (« Déjà réservé »), un jour fermé par le loueur est marqué « Fermé ».
+- **Suivre sa demande** : en attente, acceptée (l'adresse exacte s'affiche), refusée (avec le motif), annulée.
+- **Mes réservations** et **Messages** : chaque changement de statut envoie un message.
+- **Annuler** une demande, avec confirmation.
+- **Rendre le véhicule et noter** le loueur.
 
-Le détail des corrections est dans `CHANGEMENTS.md`.
+### Côté loueur (particulier ou magasin)
+- **Publier une annonce** : type, prix demi-journée et journée, caution, quartier, jours ouverts.
+- **Espace loueur** : accepter une demande, ou la refuser avec un motif obligatoire.
+- **Remise du véhicule** : 4 photos, check-list de sécurité, vérification de la CIN, espèces reçues.
+- **Contrat** : contrat complet lisible, code SMS, signature au doigt, envoi aux deux parties.
+
+### Comptes
+- **Inscription** avec nom, téléphone, e-mail, CIN, date de naissance.
+- **Une CIN ne peut servir qu'une fois**, vérifié par Firebase sur tous les téléphones (diagramme de séquence 1 corrigé).
+- **Connexion** par numéro de téléphone et code SMS.
+
+### Prévu, pas encore fait
+- Vrais SMS avec Firebase Authentication (aujourd'hui : code de démonstration `123456`).
+- Envoi réel du contrat par e-mail et notifications push (Cloud Functions, forfait Blaze de Firebase).
+- Vraies photos de l'état des lieux (aujourd'hui simulées).
+
+---
+
+## 2. Installer et lancer l'application (frontend)
+
+### Prérequis
+- [Flutter](https://docs.flutter.dev/get-started/install) (canal *stable*, Dart 3.13 ou plus récent). Vérifier avec `flutter doctor`.
+- Pour Android : Android Studio et un émulateur, ou un téléphone en mode développeur.
+- Git.
+
+### Étapes
+```bash
+git clone https://github.com/mahmoudhriz/EKRILI.git
+cd EKRILI
+flutter pub get
+flutter run            # choisir un émulateur Android, un téléphone ou Chrome
+```
+
+### Se connecter pendant une démo
+| | |
+|---|---|
+| Numéro de test Firebase | `+216 98 123 456` |
+| Code SMS | `123456` |
+
+La première fois, **inscrivez-vous** avec ce numéro : la connexion n'accepte que les numéros qui ont un compte.
+Pour montrer le refus d'une CIN déjà utilisée, inscrivez un deuxième compte avec la même CIN.
+
+### Réglages (`assets/config/app.env`)
+| Clé | Valeur | Effet |
+|---|---|---|
+| `DEMO_MODE` | `true` | Code SMS de démonstration, 4 véhicules de démo autour de Tunis |
+| `FIREBASE` | `true` | Comptes, annonces et réservations enregistrés dans Firestore et partagés entre téléphones |
+
+Sans Internet, ou sur la version web, l'application continue en mémoire : elle ne bloque jamais au démarrage.
+
+### Lancer les tests
+```bash
+flutter test           # 26 tests : règles de réservation, synchronisation, mode démo, écran de réservation
+flutter analyze
+```
+
+### Construire l'APK
+```bash
+flutter build apk --release
+```
+Le fichier est dans `build/app/outputs/flutter-apk/app-release.apk`.
+
+Sans installer Flutter : sur GitHub, onglet **Actions**, dernier « Construire EKRILI » réussi, section **Artifacts**, puis **EKRILI-android-apk**.
+L'APK est signé avec la clé fixe du projet (`android/app/ekrili-projet.jks`) : chaque nouvelle version s'installe par-dessus la précédente.
+
+---
+
+## 3. Installer et lancer le backend (Firebase)
+
+EKRILI n'a pas de serveur à lancer : le backend est le projet Firebase **`ekrili-supcom`**, déjà créé et configuré.
+L'application s'y connecte toute seule grâce à `lib/firebase_options.dart` et `android/app/google-services.json`.
+
+### Ce qui est en place
+| Service | Réglage |
+|---|---|
+| Cloud Firestore | Base `(default)`, région `europe-west1` |
+| Authentication | Connexion anonyme (identité du téléphone) et Téléphone (numéro de test ci-dessus) |
+| Règles de sécurité | `firebase/firestore.rules`, publiées |
+| Forfait | Spark (gratuit) |
+
+### Refaire le backend dans un autre projet Firebase
+1. Sur https://console.firebase.google.com : **Créer un projet**.
+2. **Firestore Database → Créer une base de données**, en mode production, région `europe-west1`.
+3. **Authentication → Commencer**, puis activer **Anonyme** et **Téléphone**. Ajouter le numéro de test `+216 98 123 456` / `123456`.
+4. **Paramètres du projet → Ajouter une application Android**, package `tn.supcom.ekrili`, puis remplacer `android/app/google-services.json` et les valeurs de `lib/firebase_options.dart`.
+5. Publier les règles, au choix :
+   - dans la console : **Firestore → Règles**, coller le contenu de `firebase/firestore.rules`, puis **Publier** ;
+   - en ligne de commande :
+     ```bash
+     npm install -g firebase-tools
+     firebase login
+     firebase deploy --only firestore:rules,firestore:indexes
+     ```
+
+Données de démo facultatives : voir `scripts/firestore/` et [DEPLOIEMENT.md](DEPLOIEMENT.md).
+
+---
+
+## 4. Architecture en bref
+
+```mermaid
+flowchart LR
+  subgraph App["Application Flutter"]
+    P["Présentation<br/>écrans, carte"] --> L["Logique métier<br/>MarketplaceStore, AuthController"] --> D["Données<br/>PersistanceFirestore, ComptesFirestore"]
+  end
+  D --> FS[("Cloud Firestore")]
+  D --> FA["Firebase Auth"]
+  P --> OSM["OpenStreetMap"]
+```
+
+Le détail (couches, collections, trajet d'une réservation, sécurité) est dans **[ARCHITECTURE.md](ARCHITECTURE.md)**.
+
+### Organisation des dossiers
+```
+lib/
+├── main.dart                    démarrage : configuration, Firebase, session
+├── firebase_options.dart        adresse du projet Firebase
+├── core/
+│   ├── firebase/                démarrage Firebase, comptes utilisateurs
+│   ├── demo/                    données du mode démo
+│   └── configs/, di/            thème, stockage, injection de dépendances
+├── common/router/               navigation (GoRouter)
+└── features/
+    ├── auth/                    inscription, connexion, code SMS
+    ├── onboarding/              écran d'accueil
+    ├── profile/                 profil et paramètres
+    ├── home/                    carte et position
+    └── marketplace/
+        ├── domain/              modèles du diagramme de classes
+        ├── data/                logique métier + Firestore
+        └── presentation/screens/flow/   un fichier par écran du parcours
+test/                            tests automatiques
+firebase/                        règles de sécurité, index, données de démo
+.github/workflows/build.yml      intégration continue
+```
+
+---
+
+## 5. Documents du projet
+| Fichier | Contenu |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Architecture, backend, API, communication app ↔ Firebase |
+| [AUTOCRITIQUE.md](AUTOCRITIQUE.md) | Revue du code, objectifs atteints, critères de Bastien et Scapin |
+| [DEPLOIEMENT.md](DEPLOIEMENT.md) | Données de démo et version web (Render) |
+| [CHANGEMENTS.md](CHANGEMENTS.md) | Historique des premières corrections |
