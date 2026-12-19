@@ -207,4 +207,33 @@ void main() {
       expect(store.creneauLibre(ninebot, demain, Creneau.apresMidi), isTrue);
     });
   });
+
+  test('on ne peut pas réserver sa propre annonce', () {
+    store.monUid = 'uid-karim';
+    final annonce = store.publier(
+      nom: 'Ma trottinette',
+      type: TypeVehicule.trottinette,
+      prixDemiJournee: 10,
+      prixJournee: 18,
+      caution: 100,
+      quartier: 'Ariana',
+      joursDisponibles: {1, 2, 3, 4, 5, 6, 7},
+      loueur: const Loueur(
+        id: 'uid-karim',
+        nom: 'Karim',
+        type: TypeLoueur.particulier,
+      ),
+    );
+    expect(store.estMonAnnonce(annonce), isTrue);
+    expect(
+      () => store.demanderReservation(
+        vehicule: annonce,
+        jour: demain,
+        creneau: Creneau.matin,
+        clientNom: 'Karim',
+        clientTelephone: '',
+      ),
+      throwsA(isA<ErreurMetier>()),
+    );
+  });
 }

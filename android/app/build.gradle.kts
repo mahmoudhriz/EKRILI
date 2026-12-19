@@ -29,11 +29,25 @@ android {
         versionName = flutter.versionName
     }
 
+    // Clé de signature fixe du projet (dans le dépôt, mot de passe public) :
+    // chaque nouvel APK s'installe par-dessus le précédent, et Firebase
+    // reconnaît l'application (empreinte SHA-1 enregistrée dans la console).
+    // Pour une publication sur le Play Store, utiliser une clé privée.
+    signingConfigs {
+        create("projet") {
+            storeFile = file("ekrili-projet.jks")
+            storePassword = "ekrili-supcom"
+            keyAlias = "ekrili"
+            keyPassword = "ekrili-supcom"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("projet")
+        }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("projet")
         }
     }
 }
