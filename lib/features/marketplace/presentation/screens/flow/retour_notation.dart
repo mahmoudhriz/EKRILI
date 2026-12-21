@@ -24,6 +24,18 @@ class _RentalReturnScreenState extends State<RentalReturnScreen> {
 
   Future<void> _envoyer() async {
     if (_envoi) return;
+    final r = widget.reservation;
+    final ok = await _confirmer(
+      context,
+      titre: 'Clôturer la location ?',
+      texte:
+          'Vous confirmez avoir rendu ${r.vehicule.nom} à '
+          '${r.vehicule.loueur.nom} et récupéré votre caution de '
+          '${r.caution} DT.\n\nVotre note : $_rating/5.',
+      action: 'Confirmer et clôturer',
+      annuler: 'Revenir',
+    );
+    if (!ok || !mounted) return;
     setState(() => _envoi = true);
     try {
       await _store.terminerEnLigne(widget.reservation.id, note: _rating);
@@ -48,7 +60,7 @@ class _RentalReturnScreenState extends State<RentalReturnScreen> {
       subtitle: '${dateLongue(maintenant)} · ${_heure(maintenant)}',
       onBack: () => context.pop(),
       footer: PrototypePrimaryButton(
-        label: _envoi ? 'Envoi…' : 'Envoyer ma note',
+        label: _envoi ? 'Envoi…' : 'Noter et clôturer la location',
         onPressed: _envoi ? null : _envoyer,
       ),
       child: Column(

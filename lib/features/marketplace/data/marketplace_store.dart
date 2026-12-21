@@ -163,9 +163,21 @@ class MarketplaceStore extends ChangeNotifier {
 
   static DateTime _jourSeul(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  /// Heure actuelle (remplaçable dans les tests).
+  DateTime Function() horloge = DateTime.now;
+
+  /// Le créneau a-t-il déjà commencé ? On ne réserve pas un créneau
+  /// entamé (avant : un après-midi 13 h – 18 h restait réservable à 17 h).
+  bool creneauCommence(DateTime jour, Creneau creneau) {
+    final maintenant = horloge();
+    final debut = DateTime(jour.year, jour.month, jour.day, creneau.heureDebut);
+    return !maintenant.isBefore(debut);
+  }
+
   /// Le créneau est-il encore libre ? (cas « Réserver un créneau », A1)
   bool creneauLibre(Vehicule vehicule, DateTime jour, Creneau creneau) {
     if (!vehicule.disponibleLe(jour)) return false;
+    if (creneauCommence(jour, creneau)) return false;
     final j = _jourSeul(jour);
     final prisAilleurs = demiJournees(creneau).any((demi) {
       final id = _verrousDistants[cleVerrou(vehicule.id, j, demi)];
@@ -210,9 +222,14 @@ class MarketplaceStore extends ChangeNotifier {
     required String clientTelephone,
     String clientId = '',
   }) {
-    final aujourdHui = _jourSeul(DateTime.now());
+    final aujourdHui = _jourSeul(horloge());
     if (_jourSeul(jour).isBefore(aujourdHui)) {
       throw const ErreurMetier('Choisissez une date à partir d’aujourd’hui.');
+    }
+    if (creneauCommence(jour, creneau)) {
+      throw const ErreurMetier(
+        'Ce créneau a déjà commencé. Choisissez un créneau à venir.',
+      );
     }
     final client = clientId.isEmpty ? monUid : clientId;
     if (client.isNotEmpty && vehicule.loueur.id == client) {
@@ -370,6 +387,29 @@ class MarketplaceStore extends ChangeNotifier {
     _persister(r);
     notifyListeners();
   }
+
+  /// Le loueur clôture la location : véhicule récupéré, état vérifié,
+  /// caution rendue. Le client pourra encore laisser une note dans
+  /// « Mes réservations » (la note n'est pas obligatoire pour clôturer).
+  void cloturer(String id) {
+    final r = _exiger(id, StatutReservation.enCours, 'clôturer');
+    r.statut = StatutReservation.terminee;
+    _envoyerMessage(
+      'client',
+      'Location clôturée',
+      '${r.vehicule.loueur.nom} a récupéré ${r.vehicule.nom} et vous a rendu '
+          'la caution de ${r.caution} DT.',
+      r,
+    );
+    _persister(r);
+    notifyListeners();
+  }
+
+  Future<void> cloturerEnLigne(String id) => _enLigne(id, () => cloturer(id));
+
+  /// Ce téléphone est-il le client de cette réservation ?
+  bool estClientDe(Reservation r) =>
+      monUid.isEmpty || r.clientId.isEmpty || r.clientId == monUid;
 
   // ---------------------------------------------------------------------
   // Espace loueur : publier une annonce

@@ -34,6 +34,34 @@ class RentalInProgressScreen extends StatelessWidget {
     }
   }
 
+  /// Le loueur confirme le retour : véhicule vérifié, caution rendue.
+  Future<void> _cloturer(BuildContext context, Reservation r) async {
+    final ok = await _confirmer(
+      context,
+      titre: 'Clôturer la location ?',
+      texte:
+          '${r.vehicule.nom} · contrat ${r.numero}\n\n'
+          'Confirmez que :\n'
+          '• le véhicule est rendu, dans l’état de la remise ;\n'
+          '• la caution de ${r.caution} DT est rendue à ${r.clientNom}.\n\n'
+          'La location passe à « Terminée ».',
+      action: 'Clôturer',
+      annuler: 'Pas encore',
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await _store.cloturerEnLigne(r.id);
+      if (!context.mounted) return;
+      _afficherInfo(
+        context,
+        'Location clôturée. ${r.clientNom} est prévenu(e).',
+      );
+      context.go(MarketplacePaths.owner);
+    } catch (erreur) {
+      if (context.mounted) _afficherErreur(context, erreur);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = reservation;
@@ -41,11 +69,34 @@ class RentalInProgressScreen extends StatelessWidget {
     return _RentalPage(
       title: 'Location en cours',
       onBack: () => retourOu(context, '/home'),
-      footer: PrototypePrimaryButton(
-        label: 'J’ai rendu le véhicule',
-        onPressed: r.statut == StatutReservation.enCours
-            ? () => context.push(MarketplacePaths.rentalReturn, extra: r)
-            : null,
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Client : rendre le véhicule puis noter.
+          if (_store.estClientDe(r))
+            PrototypePrimaryButton(
+              label: 'J’ai rendu le véhicule',
+              icon: Icons.assignment_return_outlined,
+              onPressed: r.statut == StatutReservation.enCours
+                  ? () => context.push(MarketplacePaths.rentalReturn, extra: r)
+                  : null,
+            ),
+          // Loueur : clôturer après avoir récupéré le véhicule.
+          if (_store.gereLoueur(r.vehicule.loueur)) ...[
+            if (_store.estClientDe(r)) const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: r.statut == StatutReservation.enCours
+                  ? () => _cloturer(context, r)
+                  : null,
+              icon: const Icon(Icons.lock_outline_rounded),
+              label: const Text('Clôturer la location (loueur)'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                foregroundColor: PrototypeColors.ink,
+              ),
+            ),
+          ],
+        ],
       ),
       child: Column(
         children: [
@@ -136,33 +187,51 @@ class RentalInProgressScreen extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (r.contrat != null)
-            _WhiteCard(
-              child: Row(
-                children: [
-                  const Icon(Icons.verified_outlined, color: Color(0xFF0B8A63)),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Contrat signé',
-                          style: TextStyle(
-                            color: PrototypeColors.ink,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          'N° ${r.contrat!.numero} · ${_heure(r.contrat!.signeLe)}',
-                          style: const TextStyle(
-                            color: PrototypeColors.muted,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
+            InkWell(
+              onTap: () => afficherContrat(context, r),
+              borderRadius: BorderRadius.circular(18),
+              child: _WhiteCard(
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.verified_outlined,
+                      color: Color(0xFF0B8A63),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Contrat signé',
+                            style: TextStyle(
+                              color: PrototypeColors.ink,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'N° ${r.contrat!.numero} · ${_heure(r.contrat!.signeLe)}',
+                            style: const TextStyle(
+                              color: PrototypeColors.muted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Text(
+                      'Voir',
+                      style: TextStyle(
+                        color: PrototypeColors.cyan,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      color: PrototypeColors.cyan,
+                    ),
+                  ],
+                ),
               ),
             ),
           const SizedBox(height: 10),

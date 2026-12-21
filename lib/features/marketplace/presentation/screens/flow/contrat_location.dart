@@ -25,23 +25,7 @@ class _RentalContractScreenState extends State<RentalContractScreen> {
     super.dispose();
   }
 
-  String _texteContrat(Reservation r) =>
-      'Contrat n° ${r.numero}\n\n'
-      'Entre ${r.vehicule.loueur.nom} (${r.vehicule.loueur.type.libelle.toLowerCase()}), '
-      'propriétaire, et ${r.clientNom}, locataire.\n\n'
-      '1. Objet : location de « ${r.vehicule.nom} » '
-      '(${r.vehicule.type.libelle.toLowerCase()}).\n'
-      '2. Durée : ${dateLongue(r.jour)}, ${r.creneau.horaire}. Retour au '
-      '${r.vehicule.adresseExacte}.\n'
-      '3. Prix : ${r.prix} DT, payés en espèces à la remise.\n'
-      '4. Caution : ${r.caution} DT en espèces, rendue au retour si l’état '
-      'des lieux est identique.\n'
-      '5. État des lieux : ${r.remise?.photos ?? 0} faces et 6 points '
-      'vérifiés, joints au contrat.\n'
-      '6. Le locataire roule casqué, respecte le code de la route et signale '
-      'tout incident dans l’application.\n\n'
-      'Le contrat signé est enregistré avec la réservation et reste '
-      'consultable par les deux parties dans « Mes réservations ».';
+  String _texteContrat(Reservation r) => texteContrat(r);
 
   Future<void> _signer() async {
     final r = widget.reservation;
@@ -253,4 +237,57 @@ class _RentalContractScreenState extends State<RentalContractScreen> {
       ),
     );
   }
+}
+
+/// Texte complet du contrat (écran de signature et consultation après).
+String texteContrat(Reservation r) =>
+    'Contrat n° ${r.numero}\n\n'
+    'Entre ${r.vehicule.loueur.nom} (${r.vehicule.loueur.type.libelle.toLowerCase()}), '
+    'propriétaire, et ${r.clientNom}, locataire.\n\n'
+    '1. Objet : location de « ${r.vehicule.nom} » '
+    '(${r.vehicule.type.libelle.toLowerCase()}).\n'
+    '2. Durée : ${dateLongue(r.jour)}, ${r.creneau.horaire}. Retour au '
+    '${r.vehicule.adresseExacte}.\n'
+    '3. Prix : ${r.prix} DT, payés en espèces à la remise.\n'
+    '4. Caution : ${r.caution} DT en espèces, rendue au retour si l’état '
+    'des lieux est identique.\n'
+    '5. État des lieux : ${r.remise?.photos ?? 0} faces et 6 points '
+    'vérifiés, joints au contrat.\n'
+    '6. Le locataire roule casqué, respecte le code de la route et signale '
+    'tout incident dans l’application.\n\n'
+    'Le contrat signé est enregistré avec la réservation et reste '
+    'consultable par les deux parties dans « Mes réservations ».';
+
+/// Affiche le contrat d'une réservation : avant signature (projet) ou
+/// signé (date et heure de signature).
+Future<void> afficherContrat(BuildContext context, Reservation r) {
+  final signe = r.contrat;
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: Colors.white,
+      icon: Icon(
+        signe == null ? Icons.description_outlined : Icons.verified_outlined,
+        color: signe == null ? PrototypeColors.muted : const Color(0xFF0B8A63),
+      ),
+      title: Text(
+        signe == null
+            ? 'Projet de contrat ${r.numero}'
+            : 'Contrat ${signe.numero} signé',
+      ),
+      content: SingleChildScrollView(
+        child: Text(
+          '${texteContrat(r)}'
+          '${signe == null ? '\n\nPas encore signé : la signature se fait à la remise du véhicule.' : '\n\nSigné le ${dateLongue(signe.signeLe)} à ${_heure(signe.signeLe)} par ${r.clientNom}.'}',
+          style: const TextStyle(height: 1.45),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text('Fermer'),
+        ),
+      ],
+    ),
+  );
 }

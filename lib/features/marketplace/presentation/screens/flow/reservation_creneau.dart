@@ -192,7 +192,11 @@ class _BookingSlotScreenState extends State<BookingSlotScreen> {
                 final libre = _store.creneauLibre(_vehicule, jour, option);
                 return _SlotOption(
                   title: option.libelle,
-                  time: libre ? option.horaire : '${option.horaire} · réservé',
+                  time: libre
+                      ? option.horaire
+                      : _store.creneauCommence(jour, option)
+                      ? '${option.horaire} · déjà commencé'
+                      : '${option.horaire} · réservé',
                   price: libre ? '${_vehicule.prixPour(option)} DT' : '',
                   icon: switch (option) {
                     Creneau.matin => Icons.wb_sunny_outlined,

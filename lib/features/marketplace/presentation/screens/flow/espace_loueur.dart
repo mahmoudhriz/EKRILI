@@ -298,8 +298,8 @@ class OwnerDashboardScreen extends StatelessWidget {
                           ),
                           child: Text(
                             r.statut == StatutReservation.acceptee
-                                ? 'Faire la remise'
-                                : 'Suivre',
+                                ? 'Remise et contrat'
+                                : 'Clôturer',
                           ),
                         ),
                       ],
