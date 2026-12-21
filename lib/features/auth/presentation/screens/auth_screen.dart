@@ -1,3 +1,4 @@
+import 'package:ekrili/common/widgets/textes_legaux.dart';
 import 'package:ekrili/core/configs/theme/app_colors.dart';
 import 'package:ekrili/core/error/api_exceptions.dart';
 import 'package:ekrili/features/auth/domain/entities/create_user_request.dart';
@@ -555,9 +556,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                                     fontWeight: FontWeight.w500,
                                   ),
                                   recognizer: TapGestureRecognizer()
-                                    ..onTap = () {
-                                      // Navigate to Terms & Conditions
-                                    },
+                                    ..onTap = () => afficherTexteLegal(
+                                          context,
+                                          TexteLegal.conditions,
+                                        ),
                                 ),
                                 const TextSpan(text: ' et la '),
                                 TextSpan(
@@ -567,9 +569,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen>
                                     fontWeight: FontWeight.w500,
                                   ),
                                   recognizer: TapGestureRecognizer()
-                                    ..onTap = () {
-                                      // Navigate to Privacy Policy
-                                    },
+                                    ..onTap = () => afficherTexteLegal(
+                                          context,
+                                          TexteLegal.confidentialite,
+                                        ),
                                 ),
                               ],
                             ),

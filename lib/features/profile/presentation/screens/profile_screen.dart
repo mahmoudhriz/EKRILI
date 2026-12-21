@@ -1,9 +1,8 @@
 import 'package:ekrili/common/router/app_router.dart';
 import 'package:ekrili/core/configs/constants/app_localization_constants.dart';
 import 'package:ekrili/core/configs/theme/app_colors.dart';
-import 'package:ekrili/core/locale/providers/data/locale_data.dart';
 import 'package:ekrili/features/profile/presentation/provider/user_provider.dart';
-import 'package:ekrili/features/theme/presentation/providers/theme_provider.dart';
+import 'package:ekrili/common/widgets/textes_legaux.dart';
 import 'package:ekrili/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,8 +14,6 @@ class ProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final translations = ref.watch(appLocalizationsProvider);
-    final isDark = ref.watch(themeProvider).isDark;
-    final currentLocale = ref.watch(localeProvider);
     final theme = Theme.of(context);
     final brightness = Theme.of(context).brightness;
     final user = ref.watch(userProvider);
@@ -53,7 +50,7 @@ class ProfilePage extends ConsumerWidget {
                 Text(
                   user != null
                       ? '${user.firstName} ${user.lastName}'
-                      : 'Guest User',
+                      : 'Invité',
                   style: Theme.of(context).textTheme.displayMedium,
                 ),
                 const SizedBox(
@@ -69,82 +66,9 @@ class ProfilePage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 24),
-          // Settings Sections
-          _buildSettingsSection(
-            context,
-            translations.translate(AppLocalizationConstants.appearance),
-            [
-              ListTile(
-                leading: const Icon(Icons.dark_mode),
-                title: Text(
-                    translations.translate(AppLocalizationConstants.darkMode)),
-                trailing: Switch.adaptive(
-                  value: isDark,
-                  onChanged: (_) {
-                    ref.read(themeProvider.notifier).toggleTheme();
-                  },
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildSettingsSection(
-            context,
-            translations.translate(AppLocalizationConstants.langAndRegion),
-            [
-              ListTile(
-                leading: const Icon(Icons.language),
-                title: Text(
-                    translations.translate(AppLocalizationConstants.language)),
-                subtitle: Text(
-                  switch (currentLocale.languageCode) {
-                    AppLocalizationConstants.en => 'English',
-                    AppLocalizationConstants.ar => 'العربية',
-                    _ => 'Français',
-                  },
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // Français → anglais → arabe → français
-                  ref.read(localeProvider.notifier).setLocale(
-                        switch (currentLocale.languageCode) {
-                          AppLocalizationConstants.fr =>
-                            AppLocalizationConstants.en,
-                          AppLocalizationConstants.en =>
-                            AppLocalizationConstants.ar,
-                          _ => AppLocalizationConstants.fr,
-                        },
-                      );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildSettingsSection(
-            context,
-            translations.translate(AppLocalizationConstants.notifications),
-            [
-              SwitchListTile.adaptive(
-                secondary: const Icon(Icons.notifications),
-                title: Text(translations
-                    .translate(AppLocalizationConstants.pushNotifications)),
-                value: true,
-                onChanged: (value) {
-                  // Handle push notifications toggle
-                },
-              ),
-              SwitchListTile.adaptive(
-                secondary: const Icon(Icons.email),
-                title: Text(translations
-                    .translate(AppLocalizationConstants.emailNotifications)),
-                value: false,
-                onChanged: (value) {
-                  // Handle email notifications toggle
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+          // Avant : mode sombre, langue et notifications. Les écrans de
+          // location restaient clairs et en français, et les interrupteurs de
+          // notifications ne faisaient rien : ils sont retirés.
           _buildSettingsSection(
             context,
             translations.translate(AppLocalizationConstants.about),
@@ -160,18 +84,15 @@ class ProfilePage extends ConsumerWidget {
                 title: Text(translations
                     .translate(AppLocalizationConstants.privacyPolicy)),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // Navigate to privacy policy
-                },
+                onTap: () =>
+                    afficherTexteLegal(context, TexteLegal.confidentialite),
               ),
               ListTile(
                 leading: const Icon(Icons.description),
                 title: Text(translations
                     .translate(AppLocalizationConstants.termsOfService)),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  // Navigate to terms of service
-                },
+                onTap: () => afficherTexteLegal(context, TexteLegal.conditions),
               ),
             ],
           ),

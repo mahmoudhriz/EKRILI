@@ -62,6 +62,21 @@ abstract final class ComptesFirestore {
     await lot.commit();
   }
 
+  /// Après une connexion par téléphone : le téléphone porte-t-il déjà
+  /// l'identité Firebase de ce compte ?
+  /// - oui : on recharge ses annonces et réservations ;
+  /// - non (compte créé ailleurs, ou autre compte sur ce téléphone) : le
+  ///   téléphone prend une identité neuve, pour ne jamais montrer les
+  ///   données d'un autre compte. Renvoie `false` dans ce cas.
+  static Future<bool> associerAppareil(String uidCompte) async {
+    if (uidAppareil == uidCompte) {
+      await demarrerFirebase();
+      return true;
+    }
+    await nouvelleIdentiteFirebase();
+    return false;
+  }
+
   /// Profil au format de l'API (`data.firstName`, `data.lastName`…), ou
   /// `null` si aucun compte n'a ce numéro.
   static Future<Map<String, dynamic>?> profilApi(

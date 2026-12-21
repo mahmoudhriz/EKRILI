@@ -65,6 +65,20 @@ class AuthController extends StateNotifier<AsyncValue<void>> {
     }
   }
 
+  /// « Renvoyer le code » : nouvel envoi du SMS, sans changer d'écran.
+  /// Renvoie le message à afficher.
+  Future<String> renvoyerCode(String phoneNumber) async {
+    try {
+      final result = await _sendOtpUseCase(params: phoneNumber);
+      return await result.fold(
+        (erreur) async => 'Code non renvoyé : $erreur',
+        (_) async => 'Nouveau code envoyé au $phoneNumber.',
+      );
+    } catch (e) {
+      return 'Code non renvoyé. Vérifiez Internet et réessayez.';
+    }
+  }
+
   Future<void> registerUserBackdoor(
       CreateUserRequest createUserRequest, BuildContext context) async {
     state = const AsyncValue.loading();

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "683148687659",
+    "project_id": "ekrili-supcom",
+    "storage_bucket": "ekrili-supcom.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:683148687659:android:113617e5f891c378eced6e",
+        "android_client_info": {
+          "package_name": "tn.supcom.ekrili"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFO-l6zlHbS3n_DDQkyH9C5IxG7Fzs44U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

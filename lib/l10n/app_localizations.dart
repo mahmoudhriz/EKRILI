@@ -1,11 +1,11 @@
-import 'package:ekrili/core/locale/providers/data/locale_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ekrili/core/configs/constants/app_localization_constants.dart';
 
+/// L'application est en français (le choix de la langue a été retiré :
+/// les écrans de location n'étaient traduits qu'en partie).
 final appLocalizationsProvider = Provider<AppLocalizations>((ref) {
-  final locale = ref.watch(localeProvider);
-  return AppLocalizations(locale);
+  return AppLocalizations(const Locale('fr'));
 });
 
 class AppLocalizations {

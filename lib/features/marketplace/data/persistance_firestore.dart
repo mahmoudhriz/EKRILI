@@ -41,8 +41,14 @@ class PersistanceFirestore implements PersistanceMarketplace {
           .where('actif', isEqualTo: true)
           .snapshots()
           .listen((snap) {
-            for (final doc in snap.docs) {
-              store.fusionnerVehiculeDistant(doc.id, doc.data());
+            for (final changement in snap.docChanges) {
+              final doc = changement.doc;
+              if (changement.type == DocumentChangeType.removed) {
+                // L'annonce n'est plus active (retirée par son loueur).
+                store.marquerRetiree(doc.id);
+              } else {
+                store.fusionnerVehiculeDistant(doc.id, doc.data() ?? const {});
+              }
             }
           }, onError: erreur),
     );
@@ -99,15 +105,42 @@ class PersistanceFirestore implements PersistanceMarketplace {
     try {
       await lot.commit();
     } on FirebaseException catch (e) {
-      // Un verrou existe déjà : la règle refuse de le réécrire.
+      debugPrint('Demande ${r.id} refusée par Firestore : ${e.code} ${e.message}');
       if (e.code == 'permission-denied') {
+        // Refus des règles : soit le créneau est déjà verrouillé par une
+        // autre demande, soit la demande elle-même est invalide. On vérifie
+        // pour afficher le bon message.
+        if (await _unVerrouExiste(r)) {
+          throw const ErreurMetier(
+            'Ce créneau vient d’être réservé. Choisissez-en un autre.',
+          );
+        }
         throw const ErreurMetier(
-          'Ce créneau vient d’être réservé. Choisissez-en un autre.',
+          'Demande refusée par le serveur. Reconnectez-vous puis réessayez.',
         );
       }
       rethrow;
     }
   }
+
+  Future<bool> _unVerrouExiste(Reservation r) async {
+    try {
+      for (final verrou in _verrous(r)) {
+        if ((await verrou.get()).exists) return true;
+      }
+    } catch (_) {
+      // Lecture impossible : on ne peut pas conclure.
+    }
+    return false;
+  }
+
+  @override
+  Future<void> signaler(Reservation r, Map<String, dynamic> donnees) =>
+      _db.collection('signalements').add(donnees);
+
+  @override
+  Future<void> retirerVehicule(Vehicule v) =>
+      _vehicules.doc(v.id).set({'actif': false}, SetOptions(merge: true));
 
   @override
   Future<void> mettreAJourReservation(Reservation r) async {

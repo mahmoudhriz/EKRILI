@@ -1,0 +1,30 @@
+# Déploiement de la version web d'EKRILI sur Render (site statique).
+# Render lit ce fichier quand on crée un « Blueprint » à partir du dépôt GitHub.
+services:
+  - type: web
+    name: ekrili
+    runtime: static
+    branch: main
+    buildCommand: bash scripts/render_build.sh
+    staticPublishPath: build/web
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: FLUTTER_VERSION
+        value: stable
+      - key: DEMO_MODE
+        value: "true"
+    routes:
+      # GoRouter gère les adresses (/home, /auth…) : toute adresse renvoie vers l'application.
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=604800

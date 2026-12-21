@@ -11,22 +11,43 @@ class OwnerDashboardScreen extends StatelessWidget {
     );
     if (motif == null || !context.mounted) return;
     try {
-      _store.refuser(r.id, motif);
+      await _store.refuserEnLigne(r.id, motif);
+      if (!context.mounted) return;
       _afficherInfo(context, 'Demande refusée. ${r.clientNom} est prévenu(e).');
     } catch (erreur) {
-      _afficherErreur(context, erreur);
+      if (context.mounted) _afficherErreur(context, erreur);
     }
   }
 
-  void _accepter(BuildContext context, Reservation r) {
+  Future<void> _accepter(BuildContext context, Reservation r) async {
     try {
-      _store.accepter(r.id);
+      await _store.accepterEnLigne(r.id);
+      if (!context.mounted) return;
       _afficherInfo(
         context,
         'Demande acceptée. ${r.clientNom} reçoit l’adresse de prise.',
       );
     } catch (erreur) {
-      _afficherErreur(context, erreur);
+      if (context.mounted) _afficherErreur(context, erreur);
+    }
+  }
+
+  Future<void> _retirer(BuildContext context, Vehicule v) async {
+    final ok = await _confirmer(
+      context,
+      titre: 'Retirer « ${v.nom} » ?',
+      texte:
+          'L’annonce disparaît de la carte. Les réservations déjà acceptées '
+          'restent valables.',
+      action: 'Retirer',
+      annuler: 'Garder',
+    );
+    if (!ok || !context.mounted) return;
+    try {
+      await _store.retirerAnnonce(v.id);
+      if (context.mounted) _afficherInfo(context, 'Annonce retirée.');
+    } catch (erreur) {
+      if (context.mounted) _afficherErreur(context, erreur);
     }
   }
 
@@ -48,7 +69,7 @@ class OwnerDashboardScreen extends StatelessWidget {
             )
             .toList();
         final mesVehicules = _store.vehicules
-            .where((v) => _store.gereLoueur(v.loueur))
+            .where((v) => _store.gereLoueur(v.loueur) && !_store.estRetiree(v))
             .toList();
 
         return _RentalPage(
@@ -299,6 +320,18 @@ class OwnerDashboardScreen extends StatelessWidget {
                   vehicule: v,
                   occupation: _store.occupationSemaine(v),
                 ),
+                if (_store.estMonAnnonce(v))
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => _retirer(context, v),
+                      icon: const Icon(Icons.visibility_off_outlined, size: 16),
+                      label: const Text('Retirer l’annonce'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: PrototypeColors.coral,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 8),
               ],
               const SizedBox(height: 4),

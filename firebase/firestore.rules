@@ -117,6 +117,19 @@ service cloud.firestore {
                                       || loueurDemo(resource.data.loueurId));
     }
 
+    // ---- Signalements pendant une location ----
+    // Le client écrit le sien ; lui et le loueur concerné peuvent le lire.
+    match /signalements/{id} {
+      allow create: if connecte() && request.resource.data.auteurId == request.auth.uid
+        && request.resource.data.type is string
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 1000;
+      allow read: if connecte() && (resource.data.auteurId == request.auth.uid
+                                    || resource.data.loueurId == request.auth.uid
+                                    || loueurDemo(resource.data.loueurId));
+      allow update, delete: if false;
+    }
+
     // ---- Avis (classe Avis) ----
     match /avis/{id} {
       allow read: if connecte();

@@ -1,0 +1,24 @@
+rules_version = '2';
+
+// Fichiers EKRILI (Cloud Storage) : photos des véhicules, photos d'état des lieux, contrats PDF.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function connecte() { return request.auth != null; }
+    function image() { return request.resource.contentType.matches('image/.*') && request.resource.size < 5 * 1024 * 1024; }
+
+    // Photos d'annonce : lisibles par tous les connectés, écrites par le loueur.
+    match /vehicules/{loueurId}/{fichier} {
+      allow read: if connecte();
+      allow write: if connecte() && request.auth.uid == loueurId && image();
+    }
+    // Photos d'état des lieux et contrats : écrits par l'app pendant la remise,
+    // lus via des liens signés produits par les Cloud Functions.
+    match /reservations/{reservationId}/etatsDesLieux/{fichier} {
+      allow read: if false;
+      allow write: if connecte() && image();
+    }
+    match /reservations/{reservationId}/contrat/{fichier} {
+      allow read, write: if false;
+    }
+  }
+}

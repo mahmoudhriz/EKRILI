@@ -73,6 +73,10 @@ class ListingDetailScreen extends StatelessWidget {
               ),
             ],
           ),
+          // Autonomie, vitesse et batterie ne sont connues que pour les
+          // véhicules de démonstration : on ne les invente pas pour une
+          // annonce publiée.
+          if (!vehicule.id.startsWith('annonce-')) ...[
           const SizedBox(height: 16),
           Row(
             children: [
@@ -95,6 +99,7 @@ class ListingDetailScreen extends StatelessWidget {
               ),
             ],
           ),
+          ],
           const SizedBox(height: 18),
           _WhiteCard(
             child: Row(

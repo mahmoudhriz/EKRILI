@@ -111,7 +111,7 @@ void main() {
     test('le parcours complet aboutit à une location terminée', () {
       final r = reserver(Creneau.journee);
       expect(
-        () => store.signerContrat(r.id, emailClient: 'salma@test.tn'),
+        () => store.signerContrat(r.id),
         throwsA(isA<ErreurMetier>()),
         reason: 'pas de contrat avant acceptation',
       );
@@ -133,9 +133,9 @@ void main() {
       );
       store.enregistrerRemise(r.id, etat());
 
-      final contrat = store.signerContrat(r.id, emailClient: 'salma@test.tn');
+      final contrat = store.signerContrat(r.id);
       expect(r.statut, StatutReservation.enCours);
-      expect(contrat.envoyeA, hasLength(2), reason: 'email aux deux parties');
+      expect(contrat.numero, r.numero);
 
       store.terminer(r.id, note: 5);
       expect(r.statut, StatutReservation.terminee);
@@ -154,6 +154,7 @@ void main() {
           prixJournee: 10,
           caution: 100,
           quartier: 'Ariana',
+          adresseExacte: '3 rue de Rome, Ariana',
           joursDisponibles: {1},
         ),
         throwsA(isA<ErreurMetier>()),
@@ -168,10 +169,52 @@ void main() {
         prixJournee: 18,
         caution: 100,
         quartier: 'Ariana',
+        adresseExacte: '3 rue de Rome, Ariana',
+        latitude: 36.86,
+        longitude: 10.19,
         joursDisponibles: {1, 2, 3},
       );
       expect(store.vehicule(v.id), isNotNull);
       expect(store.vehicules, hasLength(5));
+      expect(v.adresseExacte, '3 rue de Rome, Ariana');
+      expect(v.latitude, 36.86);
+      expect(store.annoncesVisibles.map((x) => x.id), contains(v.id));
+    });
+
+    test('une annonce sans adresse exacte est refusée', () {
+      expect(
+        () => store.publier(
+          nom: 'Vélo test',
+          type: TypeVehicule.velo,
+          prixDemiJournee: 10,
+          prixJournee: 18,
+          caution: 100,
+          quartier: 'Ariana',
+          joursDisponibles: {1},
+        ),
+        throwsA(isA<ErreurMetier>()),
+      );
+    });
+
+    test('le loueur retire son annonce', () async {
+      store.monUid = 'uid-karim';
+      final v = store.publier(
+        nom: 'Vélo test',
+        type: TypeVehicule.velo,
+        prixDemiJournee: 10,
+        prixJournee: 18,
+        caution: 100,
+        quartier: 'Ariana',
+        adresseExacte: '3 rue de Rome, Ariana',
+        joursDisponibles: {1},
+        loueur: const Loueur(
+          id: 'uid-karim',
+          nom: 'Karim',
+          type: TypeLoueur.particulier,
+        ),
+      );
+      await store.retirerAnnonce(v.id);
+      expect(store.annoncesVisibles.map((x) => x.id), isNot(contains(v.id)));
     });
   });
 
@@ -217,6 +260,7 @@ void main() {
       prixJournee: 18,
       caution: 100,
       quartier: 'Ariana',
+      adresseExacte: '3 rue de Rome, Ariana',
       joursDisponibles: {1, 2, 3, 4, 5, 6, 7},
       loueur: const Loueur(
         id: 'uid-karim',
@@ -236,4 +280,87 @@ void main() {
       throwsA(isA<ErreurMetier>()),
     );
   });
+
+  group('Enregistrement en ligne', () {
+    test('une demande refusée par le serveur n’est pas gardée', () async {
+      store.persistance = _PersistanceEnPanne();
+      await expectLater(
+        store.demanderReservationEnLigne(
+          vehicule: ninebot,
+          jour: demain,
+          creneau: Creneau.matin,
+          clientNom: 'Salma',
+          clientTelephone: '',
+        ),
+        throwsA(isA<ErreurMetier>()),
+      );
+      expect(store.reservations, isEmpty);
+      expect(store.creneauLibre(ninebot, demain, Creneau.matin), isTrue);
+    });
+
+    test('une acceptation non enregistrée revient en attente', () async {
+      final r = reserver(Creneau.matin);
+      store.persistance = _PersistanceEnPanne();
+      final messagesAvant = store.messages.length;
+      await expectLater(
+        store.accepterEnLigne(r.id),
+        throwsA(isA<ErreurMetier>()),
+      );
+      expect(r.statut, StatutReservation.enAttente);
+      expect(store.messages, hasLength(messagesAvant));
+    });
+
+    test('une acceptation enregistrée reste acceptée', () async {
+      final r = reserver(Creneau.matin);
+      store.persistance = _PersistanceOk();
+      await store.accepterEnLigne(r.id);
+      expect(r.statut, StatutReservation.acceptee);
+    });
+  });
+
+  test('un problème signalé prévient le loueur', () async {
+    final r = reserver(Creneau.matin);
+    store.accepter(r.id);
+    await store.signalerProbleme(r.id, type: 'Crevaison', description: '');
+    expect(store.messages.first.titre, contains('Crevaison'));
+    expect(store.nonLus, greaterThan(0));
+    store.marquerMessagesLus();
+    expect(store.nonLus, 0);
+  });
+
+  test('après déconnexion, plus rien de l’ancien compte', () {
+    reserver(Creneau.matin);
+    store.reinitialiser();
+    expect(store.reservations, isEmpty);
+    expect(store.messages, isEmpty);
+  });
+}
+
+class _PersistanceEnPanne implements PersistanceMarketplace {
+  @override
+  Future<void> creerReservation(Reservation r) =>
+      Future.error(Exception('permission-denied'));
+  @override
+  Future<void> mettreAJourReservation(Reservation r) =>
+      Future.error(Exception('unavailable'));
+  @override
+  Future<void> publierVehicule(Vehicule v) => Future.error(Exception('x'));
+  @override
+  Future<void> retirerVehicule(Vehicule v) => Future.error(Exception('x'));
+  @override
+  Future<void> signaler(Reservation r, Map<String, dynamic> d) =>
+      Future.error(Exception('x'));
+}
+
+class _PersistanceOk implements PersistanceMarketplace {
+  @override
+  Future<void> creerReservation(Reservation r) async {}
+  @override
+  Future<void> mettreAJourReservation(Reservation r) async {}
+  @override
+  Future<void> publierVehicule(Vehicule v) async {}
+  @override
+  Future<void> retirerVehicule(Vehicule v) async {}
+  @override
+  Future<void> signaler(Reservation r, Map<String, dynamic> d) async {}
 }

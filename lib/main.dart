@@ -3,8 +3,6 @@ import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 import 'package:ekrili/core/configs/theme/app_theme.dart';
 import 'package:ekrili/core/firebase/demarrage_firebase.dart';
 import 'package:ekrili/core/di/service_locator/service_locator.dart';
-import 'package:ekrili/core/locale/providers/data/locale_data.dart';
-import 'package:ekrili/features/theme/presentation/providers/theme_provider.dart';
 import 'package:ekrili/l10n/app_localizations.dart';
 import 'package:ekrili/utils/logger.dart';
 import 'package:flutter/material.dart';
@@ -43,8 +41,6 @@ class EkriliApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeState = ref.watch(themeProvider);
-    final locale = ref.watch(localeProvider);
 
     return MaterialApp.router(
       title: 'EKRILI',
@@ -52,8 +48,11 @@ class EkriliApp extends ConsumerWidget {
       routerConfig: AppRouter.router,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: themeState.isDark ? ThemeMode.dark : ThemeMode.light,
-      locale: locale,
+      // Les écrans de location sont dessinés en clair et en français :
+      // l'application reste en thème clair et en français pour être
+      // cohérente partout (le choix a été retiré des paramètres).
+      themeMode: ThemeMode.light,
+      locale: const Locale('fr'),
       supportedLocales: const [Locale('fr'), Locale('en'), Locale('ar')],
       localizationsDelegates: const [
         AppLocalizations.delegate,

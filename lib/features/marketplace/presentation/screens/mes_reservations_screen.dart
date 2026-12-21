@@ -189,6 +189,7 @@ class _Vide extends StatelessWidget {
 
 /// Messages reçus dans l'application (acceptation, refus, nouvelle demande…).
 Future<void> afficherMessages(BuildContext context) {
+  MarketplaceStore.instance.marquerMessagesLus();
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,

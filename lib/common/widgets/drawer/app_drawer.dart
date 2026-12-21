@@ -13,7 +13,7 @@ class AppDrawer extends StatelessWidget {
             height: 60,
           ),
           Text(
-            'Barq Scoot',
+            'EKRILI',
             style: Theme.of(context).textTheme.displayLarge,
           ),
           const SizedBox(
