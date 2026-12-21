@@ -151,14 +151,14 @@ class WelcomeScreen extends StatelessWidget {
                         child: _WelcomeTrustItem(
                           icon: Icons.draw_outlined,
                           title: 'Contrat signé',
-                          subtitle: 'reçu par email',
+                          subtitle: 'dans l’application',
                         ),
                       ),
                       SizedBox(width: 8),
                       Expanded(
                         child: _WelcomeTrustItem(
                           icon: Icons.photo_camera_outlined,
-                          title: 'Photos datées',
+                          title: 'État des lieux',
                           subtitle: 'remise et retour',
                         ),
                       ),

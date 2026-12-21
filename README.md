@@ -20,29 +20,39 @@ Projet mobile SUP'COM 2026/2027 · Encadrante : Dr. Maroua Nouioua
 ## 1. Fonctionnalités
 
 ### Côté client
-- **Explorer** les véhicules sur la carte et dans la liste. Le prix est affiché sur chaque repère, en violet pour les magasins.
+- **Explorer** les véhicules sur la carte et dans la liste (annonces publiées comprises). Le prix est affiché sur chaque repère, en violet pour les magasins. En paysage (tablette, BlueStacks), la liste s'affiche à droite de la carte.
 - **Filtrer** par type (trottinettes, vélos électriques, magasins) et par date : seuls les véhicules ouverts ce jour-là apparaissent.
 - **Réserver un créneau** sur 7 jours. Un créneau déjà pris est grisé (« Déjà réservé »), un jour fermé par le loueur est marqué « Fermé ».
 - **Suivre sa demande** : en attente, acceptée (l'adresse exacte s'affiche), refusée (avec le motif), annulée.
 - **Mes réservations** et **Messages** : chaque changement de statut envoie un message.
 - **Annuler** une demande, avec confirmation.
+- **Appeler le loueur** (ouvre le téléphone) et **signaler un problème** pendant la location (panne, crevaison, accident…), enregistré dans Firestore.
 - **Rendre le véhicule et noter** le loueur.
+- Un **bandeau « Hors ligne »** s'affiche si Firebase ne répond pas, et une demande n'est jamais gardée sur le seul téléphone : elle part au loueur ou un message d'erreur s'affiche.
 
 ### Côté loueur (particulier ou magasin)
-- **Publier une annonce** : type, prix demi-journée et journée, caution, quartier, jours ouverts.
+- **Publier une annonce** : type, particulier ou magasin, prix demi-journée et journée, caution, quartier, adresse exacte, jours ouverts. L'annonce est placée à la position GPS du loueur.
+- **Retirer une annonce** de la carte.
 - **Espace loueur** : accepter une demande, ou la refuser avec un motif obligatoire.
-- **Remise du véhicule** : 4 photos, check-list de sécurité, vérification de la CIN, espèces reçues.
-- **Contrat** : contrat complet lisible, code SMS, signature au doigt, envoi aux deux parties.
+- **Remise du véhicule** : vérification des 4 faces, check-list de sécurité, contrôle de la CIN, espèces reçues.
+- **Contrat** : contrat complet lisible, code SMS, signature au doigt ; il reste consultable dans « Mes réservations ».
+- Chaque action (accepter, refuser, remise, contrat, retour) attend l'enregistrement en ligne : en cas d'échec, l'écran revient en arrière et affiche l'erreur.
 
 ### Comptes
 - **Inscription** avec nom, téléphone, e-mail, CIN, date de naissance.
 - **Une CIN ne peut servir qu'une fois**, vérifié par Firebase sur tous les téléphones (diagramme de séquence 1 corrigé).
-- **Connexion** par numéro de téléphone et code SMS.
+- **Connexion** par numéro de téléphone et code SMS. **Renvoyer le code** fonctionne.
+- **Déconnexion** : les annonces et réservations du compte disparaissent du téléphone ; le compte suivant ne les voit pas.
 
 ### Prévu, pas encore fait
 - Vrais SMS avec Firebase Authentication (aujourd'hui : code de démonstration `123456`).
-- Envoi réel du contrat par e-mail et notifications push (Cloud Functions, forfait Blaze de Firebase).
-- Vraies photos de l'état des lieux (aujourd'hui simulées).
+- Envoi du contrat par e-mail et notifications push (Cloud Functions, forfait Blaze de Firebase).
+- Photos de l'état des lieux stockées dans l'application (aujourd'hui : les faces sont cochées et l'heure inscrite au contrat).
+- Itinéraire jusqu'au véhicule, favoris, avis affichés sur la fiche.
+
+### Limites connues
+- **Un compte suit le téléphone où il a été créé.** L'identité Firebase est anonyme (une par téléphone). Se connecter avec ce compte sur un autre téléphone affiche son profil, mais pas ses annonces ni ses réservations ; un message le signale. La vraie authentification par SMS de Firebase réglera ce point (ajouter l'empreinte SHA-1 de la clé du projet dans la console).
+- Le thème sombre et les langues anglais / arabe ont été retirés : les écrans de location n'étaient qu'en partie traduits.
 
 ---
 
@@ -80,7 +90,7 @@ Sans Internet, ou sur la version web, l'application continue en mémoire : elle 
 
 ### Lancer les tests
 ```bash
-flutter test           # 26 tests : règles de réservation, synchronisation, mode démo, écran de réservation
+flutter test           # 37 tests : règles de réservation, enregistrement en ligne, synchronisation, mode démo, mise en page de l'accueil (portrait et paysage)
 flutter analyze
 ```
 
@@ -105,7 +115,7 @@ L'application s'y connecte toute seule grâce à `lib/firebase_options.dart` et 
 |---|---|
 | Cloud Firestore | Base `(default)`, région `europe-west1` |
 | Authentication | Connexion anonyme (identité du téléphone) et Téléphone (numéro de test ci-dessus) |
-| Règles de sécurité | `firebase/firestore.rules`, publiées |
+| Règles de sécurité | `firebase/firestore.rules` — **à republier** après la mise à jour du 21/12 (nouvelle collection `signalements`) |
 | Forfait | Spark (gratuit) |
 
 ### Refaire le backend dans un autre projet Firebase

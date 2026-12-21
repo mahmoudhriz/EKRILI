@@ -20,6 +20,20 @@ class RentalInProgressScreen extends StatelessWidget {
     return '${reste.inHours} h $minutes';
   }
 
+  /// Ouvre le composeur du téléphone avec le numéro du loueur (avant : le
+  /// bouton affichait seulement le numéro).
+  Future<void> _appeler(BuildContext context, Loueur loueur) async {
+    if (loueur.telephone.isEmpty) {
+      _afficherInfo(context, 'Numéro du loueur indisponible.');
+      return;
+    }
+    final numero = loueur.telephone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final ouvert = await launchUrl(Uri(scheme: 'tel', path: numero));
+    if (!ouvert && context.mounted) {
+      _afficherInfo(context, 'Appelez ${loueur.nom} : ${loueur.telephone}');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = reservation;
@@ -125,24 +139,21 @@ class RentalInProgressScreen extends StatelessWidget {
             _WhiteCard(
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.mark_email_read_outlined,
-                    color: Color(0xFF0B8A63),
-                  ),
+                  const Icon(Icons.verified_outlined, color: Color(0xFF0B8A63)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Contrat envoyé par email',
+                          'Contrat signé',
                           style: TextStyle(
                             color: PrototypeColors.ink,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          '${r.contrat!.envoyeA.join(' et ')} · ${_heure(r.contrat!.signeLe)}',
+                          'N° ${r.contrat!.numero} · ${_heure(r.contrat!.signeLe)}',
                           style: const TextStyle(
                             color: PrototypeColors.muted,
                             fontSize: 11,
@@ -159,17 +170,9 @@ class RentalInProgressScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _afficherInfo(
-                    context,
-                    loueur.telephone.isEmpty
-                        ? 'Numéro du loueur indisponible.'
-                        : 'Appeler ${loueur.nom} : ${loueur.telephone}',
-                  ),
+                  onPressed: () => _appeler(context, loueur),
                   icon: const Icon(Icons.phone_outlined),
-                  label: Text(
-                    'Appeler',
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  label: Text('Appeler', overflow: TextOverflow.ellipsis),
                 ),
               ),
               const SizedBox(width: 8),
@@ -177,20 +180,7 @@ class RentalInProgressScreen extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => showDialog<void>(
                     context: context,
-                    builder: (dialogContext) => AlertDialog(
-                      title: const Text('Signaler un problème'),
-                      content: Text(
-                        'Appelez ${loueur.nom} au ${loueur.telephone}. '
-                        'Gardez les photos de l’état des lieux : elles servent '
-                        'de preuve en cas de litige.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialogContext),
-                          child: const Text('Fermer'),
-                        ),
-                      ],
-                    ),
+                    builder: (_) => _SignalementDialog(reservation: r),
                   ),
                   icon: const Icon(Icons.warning_amber_rounded),
                   label: const Text('Signaler'),
@@ -203,4 +193,104 @@ class RentalInProgressScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Signaler un problème pendant la location : le signalement est enregistré
+/// (collection Firestore `signalements`) et le loueur est prévenu.
+class _SignalementDialog extends StatefulWidget {
+  final Reservation reservation;
+
+  const _SignalementDialog({required this.reservation});
+
+  @override
+  State<_SignalementDialog> createState() => _SignalementDialogState();
+}
+
+class _SignalementDialogState extends State<_SignalementDialog> {
+  static const _types = [
+    'Panne ou batterie vide',
+    'Crevaison',
+    'Accident',
+    'Vol ou perte',
+    'Autre',
+  ];
+  String _type = _types.first;
+  final _description = TextEditingController();
+  bool _envoi = false;
+
+  @override
+  void dispose() {
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _envoyer() async {
+    setState(() => _envoi = true);
+    try {
+      await _store.signalerProbleme(
+        widget.reservation.id,
+        type: _type,
+        description: _description.text,
+      );
+      if (!mounted) return;
+      Navigator.pop(context);
+      _afficherInfo(
+        context,
+        'Signalement envoyé au loueur (${widget.reservation.vehicule.loueur.nom})',
+      );
+    } catch (erreur) {
+      if (mounted) {
+        setState(() => _envoi = false);
+        _afficherErreur(context, erreur);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: Colors.white,
+    title: const Text('Signaler un problème'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in _types)
+                ChoiceChip(
+                  label: Text(t),
+                  selected: _type == t,
+                  onSelected: (_) => setState(() => _type = t),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _description,
+            maxLines: 3,
+            decoration: _fieldDecoration('Que s’est-il passé ? Où êtes-vous ?'),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'En cas d’accident, appelez d’abord les secours (190 / 197).',
+            style: TextStyle(color: PrototypeColors.muted, fontSize: 12),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: _envoi ? null : () => Navigator.pop(context),
+        child: const Text('Annuler'),
+      ),
+      FilledButton(
+        onPressed: _envoi ? null : _envoyer,
+        style: FilledButton.styleFrom(backgroundColor: PrototypeColors.ink),
+        child: Text(_envoi ? 'Envoi…' : 'Envoyer'),
+      ),
+    ],
+  );
 }

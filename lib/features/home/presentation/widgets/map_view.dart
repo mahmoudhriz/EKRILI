@@ -1,7 +1,5 @@
 import 'package:ekrili/features/home/presentation/provider/location_provider.dart';
-import 'package:ekrili/features/home/presentation/provider/scooter_provider.dart';
 import 'package:ekrili/features/home/presentation/widgets/location_permission_handler.dart';
-import 'package:ekrili/features/marketplace/data/marketplace_store.dart';
 import 'package:ekrili/features/marketplace/domain/modeles.dart';
 import 'package:ekrili/features/marketplace/presentation/screens/marketplace_flow_screens.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +10,10 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 
 class MapView extends ConsumerStatefulWidget {
-  const MapView({super.key});
+  /// Annonces à placer sur la carte (déjà filtrées par l'écran d'accueil).
+  final List<Vehicule> vehicules;
+
+  const MapView({super.key, required this.vehicules});
 
   @override
   ConsumerState<MapView> createState() => _MapViewState();
@@ -20,18 +21,14 @@ class MapView extends ConsumerStatefulWidget {
 
 class _MapViewState extends ConsumerState<MapView> {
   final MapController mapController = MapController();
-  List<Marker> scooterMarkers = [];
 
   @override
   Widget build(BuildContext context) {
-    return LocationPermissionHandler(
-      child: _buildMap(),
-    );
+    return LocationPermissionHandler(child: _buildMap());
   }
 
   Widget _buildMap() {
     final locationAsync = ref.watch(userLocationProvider);
-    final scootersAsync = ref.watch(scootersNotifierProvider);
 
     return locationAsync.when(
       data: (location) {
@@ -40,70 +37,60 @@ class _MapViewState extends ConsumerState<MapView> {
           point: userLatLng,
           width: 40,
           height: 40,
-          child: Icon(
-            Icons.location_on,
-            color: Colors.teal[700],
-            size: 40,
-          ),
+          child: Icon(Icons.location_on, color: Colors.teal[700], size: 40),
         );
-        scootersAsync.whenData((scooters) {
-          scooterMarkers = scooters
-              .where((scooter) => scooter.status == 'available')
-              .map((scooter) {
-            final vehicule =
-                MarketplaceStore.instance.vehiculePourScooter(scooter);
-            // Prix sur chaque repère (guidage) ; violet pour les magasins,
-            // cyan pour les particuliers (signifiance des codes).
-            final couleur = vehicule.loueur.estMagasin
-                ? const Color(0xFF6B4FD8)
-                : const Color(0xFF0D1626);
-            return Marker(
-              point: LatLng(vehicule.latitude, vehicule.longitude),
-              width: 76,
-              height: 34,
-              child: GestureDetector(
-                // Le client ouvre la fiche du véhicule depuis la carte.
-                onTap: () =>
-                    context.push(MarketplacePaths.listing, extra: vehicule),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: couleur,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white, width: 2),
-                    boxShadow: const [
-                      BoxShadow(
-                        offset: Offset(0, 2),
-                        blurRadius: 4,
-                        color: Colors.black26,
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        vehicule.type == TypeVehicule.velo
-                            ? Icons.electric_bike
-                            : Icons.electric_scooter,
+        final scooterMarkers = widget.vehicules.map((vehicule) {
+          // Prix sur chaque repère (guidage) ; violet pour les magasins,
+          // cyan pour les particuliers (signifiance des codes).
+          final couleur = vehicule.loueur.estMagasin
+              ? const Color(0xFF6B4FD8)
+              : const Color(0xFF0D1626);
+          return Marker(
+            point: LatLng(vehicule.latitude, vehicule.longitude),
+            width: 76,
+            height: 34,
+            child: GestureDetector(
+              // Le client ouvre la fiche du véhicule depuis la carte.
+              onTap: () =>
+                  context.push(MarketplacePaths.listing, extra: vehicule),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: couleur,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Colors.white, width: 2),
+                  boxShadow: const [
+                    BoxShadow(
+                      offset: Offset(0, 2),
+                      blurRadius: 4,
+                      color: Colors.black26,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      vehicule.type == TypeVehicule.velo
+                          ? Icons.electric_bike
+                          : Icons.electric_scooter,
+                      color: Colors.white,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${vehicule.prixDemiJournee} DT',
+                      style: const TextStyle(
                         color: Colors.white,
-                        size: 15,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${vehicule.prixDemiJournee} DT',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            );
-          }).toList();
-        });
+            ),
+          );
+        }).toList();
 
         return FlutterMap(
           mapController: mapController,
@@ -119,7 +106,9 @@ class _MapViewState extends ConsumerState<MapView> {
               userAgentPackageName: 'tn.supcom.ekrili',
             ),
             MarkerLayer(
-              markers: [userMarker], // les véhicules sont dans la couche groupée
+              markers: [
+                userMarker,
+              ], // les véhicules sont dans la couche groupée
             ),
             MarkerClusterLayerWidget(
               options: MarkerClusterLayerOptions(
@@ -189,6 +178,4 @@ class _MapViewState extends ConsumerState<MapView> {
     mapController.dispose();
     super.dispose();
   }
-
-
 }

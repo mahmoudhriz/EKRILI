@@ -13,43 +13,82 @@ class _PublishListingScreenState extends State<PublishListingScreen> {
   final _demi = TextEditingController(text: '${TarifsDemo.demiJournee}');
   final _journee = TextEditingController(text: '${TarifsDemo.journee}');
   final _caution = TextEditingController(text: '${TarifsDemo.caution}');
-  final _quartier = TextEditingController(text: 'En Nekhilet, Ariana');
+  final _quartier = TextEditingController();
+  final _adresse = TextEditingController();
   TypeVehicule _type = TypeVehicule.trottinette;
+  TypeLoueur _typeLoueur = TypeLoueur.particulier;
   final Set<int> _jours = {1, 2, 3, 4, 5};
+  bool _envoi = false;
 
   @override
   void dispose() {
-    for (final c in [_modele, _demi, _journee, _caution, _quartier]) {
+    for (final c in [_modele, _demi, _journee, _caution, _quartier, _adresse]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  void _publier() {
+  bool get _pret =>
+      _modele.text.trim().isNotEmpty &&
+      _quartier.text.trim().isNotEmpty &&
+      _adresse.text.trim().isNotEmpty;
+
+  /// Position actuelle du loueur : l'annonce est placée là sur la carte.
+  /// `null` si le GPS est refusé ou ne répond pas (centre de Tunis).
+  Future<Position?> _positionActuelle() async {
     try {
+      final permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return null;
+      }
+      return await Geolocator.getCurrentPosition().timeout(
+        const Duration(seconds: 8),
+      );
+    } catch (_) {
+      return Geolocator.getLastKnownPosition().catchError((_) => null);
+    }
+  }
+
+  Future<void> _publier() async {
+    if (_envoi) return;
+    setState(() => _envoi = true);
+    try {
+      final position = await _positionActuelle();
       final vehicule = _store.publier(
         nom: _modele.text,
         type: _type,
         prixDemiJournee: int.tryParse(_demi.text.trim()) ?? 0,
         prixJournee: int.tryParse(_journee.text.trim()) ?? 0,
         caution: int.tryParse(_caution.text.trim()) ?? -1,
-        quartier: _quartier.text.trim().isEmpty
-            ? 'Ariana'
-            : _quartier.text.trim(),
+        quartier: _quartier.text.trim(),
+        adresseExacte: _adresse.text.trim(),
+        latitude: position?.latitude,
+        longitude: position?.longitude,
         joursDisponibles: Set.of(_jours),
         loueur: _store.monUid.isEmpty
             ? null
             : Loueur(
                 id: _store.monUid,
                 nom: clientConnecte().nom,
-                type: TypeLoueur.particulier,
+                type: _typeLoueur,
                 telephone: clientConnecte().telephone,
               ),
       );
-      _afficherInfo(context, '« ${vehicule.nom} » est publiée.');
+      await _store.envoyerAnnonce(vehicule);
+      if (!mounted) return;
+      _afficherInfo(
+        context,
+        position == null
+            ? '« ${vehicule.nom} » est publiée (position GPS indisponible : '
+                  'placée au centre de Tunis).'
+            : '« ${vehicule.nom} » est publiée à votre position actuelle.',
+      );
       context.go(MarketplacePaths.owner);
     } catch (erreur) {
-      _afficherErreur(context, erreur);
+      if (mounted) _afficherErreur(context, erreur);
+    } finally {
+      if (mounted) setState(() => _envoi = false);
     }
   }
 
@@ -83,8 +122,8 @@ class _PublishListingScreenState extends State<PublishListingScreen> {
       title: 'Nouvelle annonce',
       onBack: () => context.pop(),
       footer: PrototypePrimaryButton(
-        label: 'Publier l’annonce',
-        onPressed: _modele.text.trim().isNotEmpty ? _publier : null,
+        label: _envoi ? 'Publication…' : 'Publier l’annonce',
+        onPressed: _pret && !_envoi ? _publier : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,16 +176,57 @@ class _PublishListingScreenState extends State<PublishListingScreen> {
             ],
           ),
           const SizedBox(height: 14),
+          const _SectionLabel('Vous louez en tant que'),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: PrototypeColors.line),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                for (final type in TypeLoueur.values)
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => setState(() => _typeLoueur = type),
+                      child: _ModeChip(
+                        label: type.libelle,
+                        selected: _typeLoueur == type,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           const _SectionLabel('Quartier de prise et de retour'),
           const SizedBox(height: 6),
           TextField(
             controller: _quartier,
-            decoration: _fieldDecoration('Quartier').copyWith(
+            onChanged: (_) => setState(() {}),
+            decoration: _fieldDecoration('Ex. : Ennasr 2, Ariana').copyWith(
               prefixIcon: const Icon(
                 Icons.location_on_outlined,
                 color: PrototypeColors.cyan,
               ),
-              helperText: 'L’adresse exacte est partagée après acceptation.',
+              helperText: 'Visible par tous les clients.',
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _adresse,
+            onChanged: (_) => setState(() {}),
+            decoration: _fieldDecoration('Ex. : 14 rue de Rome').copyWith(
+              prefixIcon: const Icon(
+                Icons.home_outlined,
+                color: PrototypeColors.cyan,
+              ),
+              helperText:
+                  'Adresse exacte, envoyée au client après acceptation. '
+                  'L’annonce est placée à votre position GPS actuelle.',
+              helperMaxLines: 2,
             ),
           ),
           const SizedBox(height: 14),

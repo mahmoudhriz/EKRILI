@@ -6,6 +6,8 @@ import 'package:ekrili/features/marketplace/domain/modeles.dart';
 import 'package:ekrili/features/marketplace/domain/tarifs_demo.dart';
 import 'package:ekrili/features/marketplace/presentation/widgets/prototype_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
 
 part 'flow/fiche_vehicule.dart';

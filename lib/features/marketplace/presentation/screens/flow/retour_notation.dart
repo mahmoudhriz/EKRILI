@@ -20,13 +20,20 @@ class _RentalReturnScreenState extends State<RentalReturnScreen> {
     'Conseils utiles',
   ];
 
-  void _envoyer() {
+  bool _envoi = false;
+
+  Future<void> _envoyer() async {
+    if (_envoi) return;
+    setState(() => _envoi = true);
     try {
-      _store.terminer(widget.reservation.id, note: _rating);
+      await _store.terminerEnLigne(widget.reservation.id, note: _rating);
+      if (!mounted) return;
       _afficherInfo(context, 'Merci ! Location terminée, caution rendue.');
       context.go(MarketplacePaths.reservations);
     } catch (erreur) {
-      _afficherErreur(context, erreur);
+      if (mounted) _afficherErreur(context, erreur);
+    } finally {
+      if (mounted) setState(() => _envoi = false);
     }
   }
 
@@ -41,8 +48,8 @@ class _RentalReturnScreenState extends State<RentalReturnScreen> {
       subtitle: '${dateLongue(maintenant)} · ${_heure(maintenant)}',
       onBack: () => context.pop(),
       footer: PrototypePrimaryButton(
-        label: 'Envoyer ma note',
-        onPressed: _envoyer,
+        label: _envoi ? 'Envoi…' : 'Envoyer ma note',
+        onPressed: _envoi ? null : _envoyer,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

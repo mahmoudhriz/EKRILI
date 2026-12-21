@@ -249,10 +249,16 @@ class _LoginOtpVerificationScreenState
                             ),
                           )
                         : TextButton.icon(
-                            onPressed: () {
+                            onPressed: () async {
                               setState(() => _remainingTime = 30);
                               _startTimer();
-                              // Implement resend logic here
+                              final message = await ref
+                                  .read(authControllerProvider.notifier)
+                                  .renvoyerCode(widget.phoneNumber);
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(message)),
+                              );
                             },
                             icon: const Icon(Icons.refresh_rounded),
                             label: Text(

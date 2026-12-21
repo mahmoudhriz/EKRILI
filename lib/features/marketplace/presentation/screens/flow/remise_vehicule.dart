@@ -18,10 +18,14 @@ class _VehicleHandoverScreenState extends State<VehicleHandoverScreen> {
   bool get _complete =>
       _photos.length == _faces.length && _checks.every((checked) => checked);
 
-  void _continuer() {
+  bool _envoi = false;
+
+  Future<void> _continuer() async {
     final r = widget.reservation;
+    if (_envoi) return;
+    setState(() => _envoi = true);
     try {
-      _store.enregistrerRemise(
+      await _store.enregistrerRemiseEnLigne(
         r.id,
         EtatDesLieux(
           photos: _photos.length,
@@ -30,9 +34,11 @@ class _VehicleHandoverScreenState extends State<VehicleHandoverScreen> {
           date: DateTime.now(),
         ),
       );
-      context.push(MarketplacePaths.contract, extra: r);
+      if (mounted) context.push(MarketplacePaths.contract, extra: r);
     } catch (erreur) {
-      _afficherErreur(context, erreur);
+      if (mounted) _afficherErreur(context, erreur);
+    } finally {
+      if (mounted) setState(() => _envoi = false);
     }
   }
 
@@ -42,7 +48,7 @@ class _VehicleHandoverScreenState extends State<VehicleHandoverScreen> {
     final labels = [
       'Freins avant et arrière',
       'Éclairage et klaxon',
-      'Batterie vérifiée (${r.vehicule.batterie} %)',
+      'Batterie chargée et vérifiée',
       'CIN de ${r.clientNom} comparée à sa carte',
       'Casque proposé au client',
       'Espèces reçues : ${r.totalEspeces} DT',
@@ -72,8 +78,8 @@ class _VehicleHandoverScreenState extends State<VehicleHandoverScreen> {
               ),
             ),
           PrototypePrimaryButton(
-            label: 'Continuer vers le contrat',
-            onPressed: _complete ? _continuer : null,
+            label: _envoi ? 'Enregistrement…' : 'Continuer vers le contrat',
+            onPressed: _complete && !_envoi ? _continuer : null,
           ),
         ],
       ),
@@ -86,7 +92,7 @@ class _VehicleHandoverScreenState extends State<VehicleHandoverScreen> {
             label: 'Remise · étape 1 sur 2',
           ),
           const SizedBox(height: 14),
-          const _SectionLabel('Photos du véhicule (4)'),
+          const _SectionLabel('État des 4 faces du véhicule'),
           const SizedBox(height: 8),
           GridView.count(
             crossAxisCount: 2,
@@ -123,7 +129,7 @@ class _VehicleHandoverScreenState extends State<VehicleHandoverScreen> {
                       Icon(
                         prise != null
                             ? Icons.check_circle_rounded
-                            : Icons.add_a_photo_outlined,
+                            : Icons.fact_check_outlined,
                         color: prise != null
                             ? const Color(0xFF14B87A)
                             : PrototypeColors.cyan,
@@ -139,7 +145,9 @@ class _VehicleHandoverScreenState extends State<VehicleHandoverScreen> {
                         ),
                       ),
                       Text(
-                        prise != null ? 'Prise à ${_heure(prise)}' : 'Toucher pour photographier',
+                        prise != null
+                            ? 'Vérifiée à ${_heure(prise)}'
+                            : 'Toucher une fois vérifiée',
                         style: const TextStyle(
                           color: PrototypeColors.muted,
                           fontSize: 10,
@@ -182,7 +190,9 @@ class _VehicleHandoverScreenState extends State<VehicleHandoverScreen> {
           const _Notice(
             icon: Icons.info_outline,
             text:
-                'Les photos sont des éléments de preuve pour les deux parties.',
+                'Photographiez chaque face avec votre téléphone : ces photos '
+                'servent de preuve en cas de litige. L’heure de chaque '
+                'vérification est inscrite au contrat.',
           ),
           const SizedBox(height: 12),
         ],

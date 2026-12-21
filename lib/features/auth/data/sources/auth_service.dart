@@ -5,6 +5,7 @@ import 'package:ekrili/core/configs/services/api/base_api.dart';
 import 'package:ekrili/core/configs/services/api/base_api_config.dart';
 import 'package:ekrili/core/configs/enviroment/environment_config.dart';
 import 'package:ekrili/core/demo/donnees_demo.dart';
+import 'package:ekrili/features/marketplace/data/marketplace_store.dart';
 import 'package:ekrili/core/firebase/comptes_firestore.dart';
 import 'package:ekrili/core/error/api_exceptions.dart';
 import 'package:ekrili/features/auth/data/models/login_reponse.dart';
@@ -181,7 +182,19 @@ class AuthApiService {
         final telephone = '${(modele['data'] as Map)['phoneNumber']}';
         try {
           final profil = await ComptesFirestore.profilApi(telephone, modele);
-          if (profil != null) return profil;
+          if (profil != null) {
+            final uidCompte = '${(profil['data'] as Map)['id']}';
+            final memeAppareil =
+                await ComptesFirestore.associerAppareil(uidCompte);
+            if (!memeAppareil) {
+              MarketplaceStore.instance.ajouterInfo(
+                'Compte créé sur un autre appareil',
+                'Vos annonces et réservations faites sur l’autre téléphone '
+                    'n’y sont pas affichées. Les nouvelles le seront ici.',
+              );
+            }
+            return profil;
+          }
         } catch (e) {
           AppLogger.error('Profil Firebase illisible', error: e);
         }

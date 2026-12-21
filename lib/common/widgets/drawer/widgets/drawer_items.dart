@@ -59,7 +59,8 @@ class AppDrawerItems extends ConsumerWidget {
                   '2. Choisissez un jour et un créneau, puis envoyez la demande.\n'
                   '3. Le loueur accepte : son adresse s’affiche.\n'
                   '4. À la remise : CIN, espèces, état des lieux et contrat signé.\n\n'
-                  'Un problème ? support@ekrili.tn',
+                  'Un problème pendant la location ? Bouton « Signaler » sur '
+                  'l’écran de la location en cours.',
                 ),
                 actions: [
                   TextButton(

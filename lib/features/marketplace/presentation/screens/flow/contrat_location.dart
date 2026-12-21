@@ -36,11 +36,12 @@ class _RentalContractScreenState extends State<RentalContractScreen> {
       '3. Prix : ${r.prix} DT, payés en espèces à la remise.\n'
       '4. Caution : ${r.caution} DT en espèces, rendue au retour si l’état '
       'des lieux est identique.\n'
-      '5. État des lieux : ${r.remise?.photos ?? 0} photos et 6 points '
+      '5. État des lieux : ${r.remise?.photos ?? 0} faces et 6 points '
       'vérifiés, joints au contrat.\n'
       '6. Le locataire roule casqué, respecte le code de la route et signale '
       'tout incident dans l’application.\n\n'
-      'Le contrat signé est envoyé par email aux deux parties.';
+      'Le contrat signé est enregistré avec la réservation et reste '
+      'consultable par les deux parties dans « Mes réservations ».';
 
   Future<void> _signer() async {
     final r = widget.reservation;
@@ -49,23 +50,22 @@ class _RentalContractScreenState extends State<RentalContractScreen> {
       return;
     }
     try {
-      final contrat = _store.signerContrat(
-        r.id,
-        emailClient: clientConnecte().email,
-      );
+      final contrat = await _store.signerContratEnLigne(r.id);
+      if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           backgroundColor: Colors.white,
           icon: const Icon(
-            Icons.mark_email_read_outlined,
+            Icons.verified_outlined,
             color: Color(0xFF0B8A63),
             size: 36,
           ),
           title: Text('Contrat ${contrat.numero} signé'),
-          content: Text(
-            'Envoyé par email à :\n${contrat.envoyeA.join('\n')}',
-            style: const TextStyle(height: 1.45),
+          content: const Text(
+            'Le contrat est enregistré avec la réservation. Vous le '
+            'retrouvez dans « Mes réservations ».',
+            style: TextStyle(height: 1.45),
           ),
           actions: [
             FilledButton(
@@ -97,13 +97,13 @@ class _RentalContractScreenState extends State<RentalContractScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           PrototypePrimaryButton(
-            label: 'Signer et envoyer par email',
+            label: 'Signer le contrat',
             icon: Icons.draw_outlined,
             onPressed: _canSign ? _signer : null,
           ),
           const SizedBox(height: 7),
           const Text(
-            'Le contrat signé sera envoyé aux deux parties.',
+            'Le contrat signé reste consultable par les deux parties.',
             style: TextStyle(color: PrototypeColors.muted, fontSize: 11),
           ),
         ],
@@ -153,7 +153,7 @@ class _RentalContractScreenState extends State<RentalContractScreen> {
                 ),
                 _ContractLine(
                   label: 'État des lieux',
-                  value: '${r.remise?.photos ?? 0} photos · 6 points',
+                  value: '${r.remise?.photos ?? 0} faces · 6 points',
                   noBorder: true,
                 ),
                 Align(

@@ -2,6 +2,7 @@ import 'package:ekrili/common/router/app_router.dart';
 import 'package:ekrili/common/widgets/drawer/app_drawer.dart';
 import 'package:ekrili/core/configs/services/storage/storage_service.dart';
 import 'package:ekrili/core/di/service_locator/service_locator.dart';
+import 'package:ekrili/core/firebase/demarrage_firebase.dart';
 import 'package:ekrili/features/home/domain/entity/scooter/scooter.dart';
 import 'package:ekrili/features/marketplace/data/marketplace_store.dart';
 import 'package:ekrili/features/marketplace/domain/modeles.dart';
@@ -69,6 +70,7 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
       }
     }
     final filtres = liste.where((v) {
+      if (store.estRetiree(v)) return false;
       if (!v.disponibleLe(_selectedDate)) return false;
       return switch (_selectedFilter) {
         'Trottinettes' => v.type == TypeVehicule.trottinette,
@@ -102,309 +104,365 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
           final max = ((hauteur - _hauteurEntete) / hauteur).clamp(.3, .76);
           final min = paysage ? .1 : .2;
           final depart = max <= .36 ? max * .6 : .36;
-          return Stack(
-        children: [
-          const Positioned.fill(child: MapView()),
-          Positioned.fill(
-            child: DraggableScrollableSheet(
-              controller: _feuille,
-              initialChildSize: depart,
-              minChildSize: min,
-              maxChildSize: max,
-              snap: true,
-              snapSizes: [depart],
-              builder: (context, scrollController) => Container(
-                decoration: const BoxDecoration(
-                  color: PrototypeColors.background,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x220D1626),
-                      blurRadius: 18,
-                      offset: Offset(0, -5),
-                    ),
-                  ],
-                ),
-                child: CustomScrollView(
-                  controller: scrollController,
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(17, 10, 17, 7),
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: PrototypeColors.line,
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                            ),
-                            const SizedBox(height: 13),
-                            Row(
-                              children: [
-                                const Expanded(
-                                  child: Text(
-                                    'Véhicules près de vous',
-                                    style: TextStyle(
-                                      color: PrototypeColors.ink,
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () => _feuille.animateTo(
-                                    min,
-                                    duration: const Duration(milliseconds: 280),
-                                    curve: Curves.easeOut,
-                                  ),
-                                  icon: const Icon(
-                                    Icons.map_outlined,
-                                    size: 17,
-                                  ),
-                                  label: const Text('Voir la carte'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: PrototypeColors.muted,
-                                    padding: EdgeInsets.zero,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                scootersAsync.valueOrNull == null
-                                    ? 'Des véhicules disponibles autour de vous'
-                                    : '${_annonces(scootersAsync.valueOrNull!, position).length} véhicule(s) disponible(s) le ${_dateLabel(_selectedDate)}',
-                                style: const TextStyle(
-                                  color: PrototypeColors.muted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ),
-                          ],
+          // Écran large et couché (BlueStacks, tablette, téléphone en
+          // paysage) : la liste devient un panneau à droite, sur toute la
+          // hauteur, et la carte reste visible à gauche.
+          final cote =
+              contraintes.maxWidth > contraintes.maxHeight &&
+              contraintes.maxWidth >= 600;
+          final largeurPanneau = (contraintes.maxWidth * .42).clamp(
+            300.0,
+            460.0,
+          );
+          Widget contenu(
+            ScrollController? controleur, {
+            required bool cote,
+          }) => CustomScrollView(
+            controller: controleur,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(17, 10, 17, 7),
+                  child: Column(
+                    children: [
+                      if (!cote)
+                        Container(
+                          width: 38,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: PrototypeColors.line,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
                         ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 22),
-                      sliver: scootersAsync.when(
-                        data: (scooters) {
-                          final filtered = _annonces(scooters, position);
-                          if (filtered.isEmpty) {
-                            return const SliverToBoxAdapter(
-                              child: _EmptyListings(
-                                message: 'Aucun véhicule de cette catégorie libre ce jour-là.',
-                              ),
-                            );
-                          }
-                          return SliverList.builder(
-                            itemCount: filtered.length,
-                            itemBuilder: (context, index) => Padding(
-                              padding: const EdgeInsets.only(bottom: 9),
-                              child: _ListingTile(
-                                vehicule: filtered[index],
-                                distance: position == null
-                                    ? null
-                                    : _distance(position, filtered[index]),
-                                onTap: () => context.push(
-                                  MarketplacePaths.listing,
-                                  extra: filtered[index],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                        loading: () => const SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.all(30),
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                color: PrototypeColors.cyan,
+                      const SizedBox(height: 13),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Véhicules près de vous',
+                              style: TextStyle(
+                                color: PrototypeColors.ink,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),
-                        ),
-                        error: (error, stack) => SliverToBoxAdapter(
-                          child: _LoadError(
-                            onRetry: () =>
-                                ref.invalidate(scootersNotifierProvider),
+                          if (!cote)
+                            TextButton.icon(
+                              onPressed: () => _feuille.animateTo(
+                                min,
+                                duration: const Duration(milliseconds: 280),
+                                curve: Curves.easeOut,
+                              ),
+                              icon: const Icon(Icons.map_outlined, size: 17),
+                              label: const Text('Voir la carte'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: PrototypeColors.muted,
+                                padding: EdgeInsets.zero,
+                              ),
+                            ),
+                        ],
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          scootersAsync.valueOrNull == null
+                              ? 'Des véhicules disponibles autour de vous'
+                              : '${_annonces(scootersAsync.valueOrNull!, position).length} véhicule(s) disponible(s) le ${_dateLabel(_selectedDate)}',
+                          style: const TextStyle(
+                            color: PrototypeColors.muted,
+                            fontSize: 12,
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      const _BandeauHorsLigne(),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Builder(
-                        builder: (context) => _MapIconButton(
-                          icon: Icons.menu_rounded,
-                          onTap: () => Scaffold.of(context).openDrawer(),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 22),
+                sliver: scootersAsync.when(
+                  data: (scooters) {
+                    final filtered = _annonces(scooters, position);
+                    if (filtered.isEmpty) {
+                      return const SliverToBoxAdapter(
+                        child: _EmptyListings(
+                          message: 'Aucun véhicule de cette catégorie libre ce jour-là.',
+                        ),
+                      );
+                    }
+                    return SliverList.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) => Padding(
+                        padding: const EdgeInsets.only(bottom: 9),
+                        child: _ListingTile(
+                          vehicule: filtered[index],
+                          distance: position == null
+                              ? null
+                              : _distance(position, filtered[index]),
+                          onTap: () => context.push(
+                            MarketplacePaths.listing,
+                            extra: filtered[index],
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _salutation(),
-                              style: const TextStyle(
-                                color: PrototypeColors.muted,
-                                fontSize: 12,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            const Row(
-                              children: [
-                                Icon(
-                                  Icons.location_on_rounded,
-                                  size: 15,
-                                  color: PrototypeColors.cyan,
-                                ),
-                                SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    'En Nekhilet, Ariana',
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: PrototypeColors.ink,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  size: 18,
-                                  color: PrototypeColors.ink,
-                                ),
-                              ],
+                    );
+                  },
+                  loading: () => const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.all(30),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: PrototypeColors.cyan,
+                        ),
+                      ),
+                    ),
+                  ),
+                  error: (error, stack) => SliverToBoxAdapter(
+                    child: _LoadError(
+                      onRetry: () => ref.invalidate(scootersNotifierProvider),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+          // SizedBox.expand : sans lui, la pile prenait seulement la hauteur
+          // de l'en-tête (≈ 160 px en portrait) ; la carte et la liste des
+          // véhicules étaient écrasées sous les filtres.
+          return SizedBox.expand(
+            child: Stack(
+              children: [
+                // Même liste que le panneau : annonces publiées comprises, avec
+                // les filtres de date et de catégorie (avant : seulement les
+                // véhicules de démonstration).
+                Positioned.fill(
+                  child: MapView(
+                    vehicules: scootersAsync.valueOrNull == null
+                        ? const []
+                        : _annonces(scootersAsync.valueOrNull!, position),
+                  ),
+                ),
+                if (cote)
+                  Positioned(
+                    top: 0,
+                    bottom: 0,
+                    right: 0,
+                    width: largeurPanneau,
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: PrototypeColors.background,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x220D1626),
+                            blurRadius: 18,
+                            offset: Offset(-5, 0),
+                          ),
+                        ],
+                      ),
+                      child: SafeArea(child: contenu(null, cote: true)),
+                    ),
+                  )
+                else
+                  Positioned.fill(
+                    child: DraggableScrollableSheet(
+                      controller: _feuille,
+                      initialChildSize: depart,
+                      minChildSize: min,
+                      maxChildSize: max,
+                      snap: true,
+                      snapSizes: [depart],
+                      builder: (context, scrollController) => Container(
+                        decoration: const BoxDecoration(
+                          color: PrototypeColors.background,
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(24),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Color(0x220D1626),
+                              blurRadius: 18,
+                              offset: Offset(0, -5),
                             ),
                           ],
                         ),
+                        child: contenu(scrollController, cote: false),
                       ),
+                    ),
+                  ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: cote ? largeurPanneau : 0,
+                  child: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Builder(
+                                builder: (context) => _MapIconButton(
+                                  icon: Icons.menu_rounded,
+                                  onTap: () =>
+                                      Scaffold.of(context).openDrawer(),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _salutation(),
+                                      style: const TextStyle(
+                                        color: PrototypeColors.muted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    const Row(
+                                      children: [
+                                        Icon(
+                                          Icons.location_on_rounded,
+                                          size: 15,
+                                          color: PrototypeColors.cyan,
+                                        ),
+                                        SizedBox(width: 4),
+                                        // Avant : « En Nekhilet, Ariana » écrit en
+                                        // dur, avec une flèche qui n'ouvrait rien.
+                                        Flexible(
+                                          child: Text(
+                                            'Autour de vous',
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: PrototypeColors.ink,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              _MapIconButton(
+                                icon: Icons.notifications_none_rounded,
+                                onTap: () => afficherMessages(context),
+                                showDot: MarketplaceStore.instance.nonLus > 0,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Material(
+                            elevation: 3,
+                            shadowColor: const Color(0x1A0D1626),
+                            borderRadius: BorderRadius.circular(16),
+                            child: InkWell(
+                              onTap: _chooseDate,
+                              borderRadius: BorderRadius.circular(16),
+                              child: Container(
+                                height: 52,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 13,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.search_rounded,
+                                      color: PrototypeColors.ink,
+                                    ),
+                                    const SizedBox(width: 9),
+                                    Expanded(
+                                      child: Text(
+                                        '${_dateLabel(_selectedDate)} · Journée',
+                                        style: const TextStyle(
+                                          color: PrototypeColors.ink,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    const VerticalDivider(
+                                      indent: 11,
+                                      endIndent: 11,
+                                      color: PrototypeColors.line,
+                                    ),
+                                    IconButton(
+                                      onPressed: () => _showFilters(context),
+                                      icon: const Icon(
+                                        Icons.tune_rounded,
+                                        color: PrototypeColors.ink,
+                                        size: 20,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                      tooltip: 'Filtres',
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 9),
+                          SizedBox(
+                            height: 38,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                _CategoryChip(
+                                  label: 'Tous',
+                                  selected: _selectedFilter == 'Tous',
+                                  onTap: () => _setFilter('Tous'),
+                                ),
+                                _CategoryChip(
+                                  label: 'Trottinettes',
+                                  icon: Icons.electric_scooter,
+                                  selected: _selectedFilter == 'Trottinettes',
+                                  onTap: () => _setFilter('Trottinettes'),
+                                ),
+                                _CategoryChip(
+                                  label: 'Vélos électriques',
+                                  icon: Icons.electric_bike,
+                                  selected:
+                                      _selectedFilter == 'Vélos électriques',
+                                  onTap: () => _setFilter('Vélos électriques'),
+                                ),
+                                _CategoryChip(
+                                  label: 'Magasins',
+                                  icon: Icons.storefront_outlined,
+                                  selected: _selectedFilter == 'Magasins',
+                                  onTap: () => _setFilter('Magasins'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: cote ? largeurPanneau + 15 : 15,
+                  bottom: cote ? 20 : hauteur * (depart + .03),
+                  child: Column(
+                    children: [
                       _MapIconButton(
-                        icon: Icons.notifications_none_rounded,
-                        onTap: () => afficherMessages(context),
-                        showDot: true,
+                        icon: Icons.my_location_rounded,
+                        onTap: () => ref.invalidate(userLocationProvider),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  Material(
-                    elevation: 3,
-                    shadowColor: const Color(0x1A0D1626),
-                    borderRadius: BorderRadius.circular(16),
-                    child: InkWell(
-                      onTap: _chooseDate,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        height: 52,
-                        padding: const EdgeInsets.symmetric(horizontal: 13),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.search_rounded,
-                              color: PrototypeColors.ink,
-                            ),
-                            const SizedBox(width: 9),
-                            Expanded(
-                              child: Text(
-                                '${_dateLabel(_selectedDate)} · Journée',
-                                style: const TextStyle(
-                                  color: PrototypeColors.ink,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const VerticalDivider(
-                              indent: 11,
-                              endIndent: 11,
-                              color: PrototypeColors.line,
-                            ),
-                            IconButton(
-                              onPressed: () => _showFilters(context),
-                              icon: const Icon(
-                                Icons.tune_rounded,
-                                color: PrototypeColors.ink,
-                                size: 20,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Filtres',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 9),
-                  SizedBox(
-                    height: 38,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        _CategoryChip(
-                          label: 'Tous',
-                          selected: _selectedFilter == 'Tous',
-                          onTap: () => _setFilter('Tous'),
-                        ),
-                        _CategoryChip(
-                          label: 'Trottinettes',
-                          icon: Icons.electric_scooter,
-                          selected: _selectedFilter == 'Trottinettes',
-                          onTap: () => _setFilter('Trottinettes'),
-                        ),
-                        _CategoryChip(
-                          label: 'Vélos électriques',
-                          icon: Icons.electric_bike,
-                          selected: _selectedFilter == 'Vélos électriques',
-                          onTap: () => _setFilter('Vélos électriques'),
-                        ),
-                        _CategoryChip(
-                          label: 'Magasins',
-                          icon: Icons.storefront_outlined,
-                          selected: _selectedFilter == 'Magasins',
-                          onTap: () => _setFilter('Magasins'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            right: 15,
-            bottom: hauteur * (depart + .03),
-            child: Column(
-              children: [
-                _MapIconButton(
-                  icon: Icons.my_location_rounded,
-                  onTap: () => ref.invalidate(userLocationProvider),
                 ),
               ],
             ),
-          ),
-        ],
-      );
+          );
         },
       ),
       bottomNavigationBar: const _MarketplaceBottomBar(),
@@ -476,19 +534,20 @@ class _MarketplaceHomeScreenState extends ConsumerState<MarketplaceHomeScreen> {
               ),
               Wrap(
                 spacing: 8,
-                children: ['Tous', 'Trottinettes', 'Vélos électriques', 'Magasins']
-                    .map(
-                      (label) => ChoiceChip(
-                        label: Text(label),
-                        selected: _selectedFilter == label,
-                        onSelected: (_) {
-                          _setFilter(label);
-                          Navigator.pop(context);
-                        },
-                        selectedColor: PrototypeColors.soft,
-                      ),
-                    )
-                    .toList(),
+                children:
+                    ['Tous', 'Trottinettes', 'Vélos électriques', 'Magasins']
+                        .map(
+                          (label) => ChoiceChip(
+                            label: Text(label),
+                            selected: _selectedFilter == label,
+                            onSelected: (_) {
+                              _setFilter(label);
+                              Navigator.pop(context);
+                            },
+                            selectedColor: PrototypeColors.soft,
+                          ),
+                        )
+                        .toList(),
               ),
               const SizedBox(height: 8),
             ],
@@ -632,21 +691,25 @@ class _ListingTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.battery_5_bar_rounded,
-                          color: vehicule.batterie >= 30
-                              ? const Color(0xFF0B8A63)
-                              : PrototypeColors.gold,
-                          size: 14,
-                        ),
-                        Text(
-                          '${vehicule.batterie} %',
-                          style: const TextStyle(
-                            color: PrototypeColors.muted,
-                            fontSize: 10,
+                        // Batterie connue seulement pour les véhicules de
+                        // démonstration (pas inventée pour une annonce).
+                        if (!vehicule.id.startsWith('annonce-')) ...[
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.battery_5_bar_rounded,
+                            color: vehicule.batterie >= 30
+                                ? const Color(0xFF0B8A63)
+                                : PrototypeColors.gold,
+                            size: 14,
                           ),
-                        ),
+                          Text(
+                            '${vehicule.batterie} %',
+                            style: const TextStyle(
+                              color: PrototypeColors.muted,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],
@@ -789,20 +852,18 @@ class _MapIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final bool showDot;
-  final bool filled;
 
   const _MapIconButton({
     required this.icon,
     required this.onTap,
     this.showDot = false,
-    this.filled = false,
   });
 
   @override
   Widget build(BuildContext context) => Material(
     elevation: 3,
     shadowColor: const Color(0x220D1626),
-    color: filled ? PrototypeColors.ink : Colors.white,
+    color: Colors.white,
     shape: const CircleBorder(),
     child: InkWell(
       onTap: onTap,
@@ -813,11 +874,7 @@ class _MapIconButton extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            Icon(
-              icon,
-              color: filled ? Colors.white : PrototypeColors.ink,
-              size: 21,
-            ),
+            Icon(icon, color: PrototypeColors.ink, size: 21),
             if (showDot)
               Positioned(
                 top: 8,
@@ -847,8 +904,9 @@ class _MarketplaceBottomBar extends StatelessWidget {
     elevation: 10,
     height: 68,
     padding: const EdgeInsets.symmetric(horizontal: 9),
+    // Chaque bouton prend une part égale : sur un écran étroit (360 px),
+    // « Réservations » ne déborde plus.
     child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
         _NavButton(
           icon: Icons.explore_outlined,
@@ -891,29 +949,33 @@ class _NavButton extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(12),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 21,
-            color: selected ? PrototypeColors.ink : PrototypeColors.muted,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: TextStyle(
+  Widget build(BuildContext context) => Expanded(
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 21,
               color: selected ? PrototypeColors.ink : PrototypeColors.muted,
-              fontSize: 9,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
             ),
-          ),
-        ],
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: selected ? PrototypeColors.ink : PrototypeColors.muted,
+                fontSize: 9,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -937,5 +999,56 @@ class _AddListingButton extends StatelessWidget {
       ),
       child: const Icon(Icons.add_rounded, color: Colors.white, size: 26),
     ),
+  );
+}
+
+/// Bandeau visible quand Firebase est prévu mais ne répond pas : les
+/// demandes ne partiraient pas chez le loueur.
+class _BandeauHorsLigne extends StatelessWidget {
+  const _BandeauHorsLigne();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<EtatFirebase>(
+    valueListenable: etatFirebase,
+    builder: (context, etat, _) {
+      if (etat != EtatFirebase.horsLigne && etat != EtatFirebase.connexion) {
+        return const SizedBox.shrink();
+      }
+      final enCours = etat == EtatFirebase.connexion;
+      return Container(
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF4E5),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFF0B43C)),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.cloud_off_rounded,
+              size: 18,
+              color: Color(0xFF8A5A00),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                enCours ? 'Connexion au serveur…' : 'Hors ligne : vos demandes ne sont pas envoyées aux loueurs.',
+                style: const TextStyle(
+                  color: Color(0xFF5C3B00),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (!enCours)
+              TextButton(
+                onPressed: demarrerFirebase,
+                child: const Text('Réessayer'),
+              ),
+          ],
+        ),
+      );
+    },
   );
 }

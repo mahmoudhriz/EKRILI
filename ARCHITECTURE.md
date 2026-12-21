@@ -60,9 +60,10 @@ Elles reprennent le diagramme de classes de l'Objectif 4.
 | `utilisateurs/{uid}` | Utilisateur | nom, téléphone, e-mail, note | comptes connectés | la personne elle-même |
 | `utilisateurs/{uid}/prive/identite` | — | CIN, date de naissance, genre | la personne seule | la personne seule |
 | `cins/{cin}` | — | l'`uid` du titulaire | savoir si elle existe | une seule fois, à l'inscription |
-| `vehicules/{id}` | Vehicule, Loueur | nom, type, prix, caution, quartier, position, jours ouverts | comptes connectés | le loueur |
+| `vehicules/{id}` | Vehicule, Loueur | nom, type, prix, caution, quartier, adresse exacte, position, jours ouverts, `actif` | comptes connectés | le loueur (retrait : `actif = false`) |
 | `reservations/{id}` | Reservation, EtatDesLieux, Contrat | véhicule, client, loueur, jour, créneau, statut, motif, remise, contrat, note | le client et le loueur | selon le statut (voir ci-dessous) |
 | `creneaux/{vehicule_date_demi}` | Disponibilite | l'`id` de la réservation qui occupe la demi-journée | comptes connectés | création unique |
+| `signalements/{id}` | — | réservation, véhicule, auteur, loueur, type, description, date | l'auteur et le loueur | l'auteur, une seule fois |
 
 ### Les règles de sécurité (`firebase/firestore.rules`)
 Forfait gratuit Spark : pas de Cloud Functions. L'application écrit elle-même, et chaque écriture est vérifiée :

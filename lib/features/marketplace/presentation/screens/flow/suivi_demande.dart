@@ -19,10 +19,11 @@ class BookingSentScreen extends StatelessWidget {
     );
     if (!ok || !context.mounted) return;
     try {
-      _store.annuler(reservation.id);
+      await _store.annulerEnLigne(reservation.id);
+      if (!context.mounted) return;
       _afficherInfo(context, 'Réservation annulée.');
     } catch (erreur) {
-      _afficherErreur(context, erreur);
+      if (context.mounted) _afficherErreur(context, erreur);
     }
   }
 
@@ -82,7 +83,11 @@ class BookingSentScreen extends StatelessWidget {
           footer: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (r.statut == StatutReservation.enAttente)
+              // Raccourci de démonstration : seulement pour les véhicules de
+              // démo, que tout compte peut gérer. Pour une vraie annonce, le
+              // client n'a pas accès à l'espace du loueur.
+              if (r.statut == StatutReservation.enAttente &&
+                  MarketplaceStore.loueursDemo.contains(r.vehicule.loueur.id))
                 PrototypePrimaryButton(
                   label: 'Voir côté loueur (démo)',
                   icon: Icons.arrow_forward_rounded,
