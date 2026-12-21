@@ -5,6 +5,7 @@ import 'package:ekrili/core/configs/services/api/base_api.dart';
 import 'package:ekrili/core/configs/services/api/base_api_config.dart';
 import 'package:ekrili/core/configs/enviroment/environment_config.dart';
 import 'package:ekrili/core/demo/donnees_demo.dart';
+import 'package:ekrili/core/firebase/demarrage_firebase.dart';
 import 'package:ekrili/features/marketplace/data/marketplace_store.dart';
 import 'package:ekrili/core/firebase/comptes_firestore.dart';
 import 'package:ekrili/core/error/api_exceptions.dart';
@@ -91,11 +92,33 @@ class AuthApiService {
     }
   }
 
+  /// Firebase est prévu mais pas (encore) connecté : on réessaie avant de
+  /// créer ou de chercher un compte. Avant, si la connexion du démarrage
+  /// avait échoué (premier lancement, réseau lent), le compte était créé
+  /// en mémoire sur le téléphone seulement, sans rien dire : pas de
+  /// document `utilisateurs` ni `cins`, et la CIN n'était pas vérifiée.
+  static Future<bool> _comptesEnLigne() async {
+    if (ComptesFirestore.actif) return true;
+    if (!firebasePrevu) return false;
+    await demarrerFirebase().timeout(
+      const Duration(seconds: 25),
+      onTimeout: () => false,
+    );
+    return ComptesFirestore.actif;
+  }
+
+  static ApiException get _horsLigne => ApiException(
+        'Pas de connexion au serveur : impossible de vérifier votre compte. '
+        'Vérifiez Internet puis réessayez.',
+      );
+
   Future<Either<ApiException, Map<String, dynamic>>> registerUser(
       CreateUserRequest createUserRequest) async {
     if (EnvConfig.demoMode) {
       // Compte réel dans Firestore quand Firebase est connecté.
-      if (ComptesFirestore.actif) {
+      final enLigne = await _comptesEnLigne();
+      if (!enLigne && firebasePrevu) return Left(_horsLigne);
+      if (enLigne) {
         try {
           if (await ComptesFirestore.cinDejaInscrite(createUserRequest.cin)) {
             return Left(ApiException(
@@ -178,7 +201,7 @@ class AuthApiService {
   Future<Map<String, dynamic>> getUserProfile(String token) async {
     if (EnvConfig.demoMode) {
       final modele = DonneesDemo.profil(token);
-      if (ComptesFirestore.actif) {
+      if (await _comptesEnLigne()) {
         final telephone = '${(modele['data'] as Map)['phoneNumber']}';
         try {
           final profil = await ComptesFirestore.profilApi(telephone, modele);
@@ -233,7 +256,9 @@ class AuthApiService {
       String phoneNumber) async {
     if (EnvConfig.demoMode) {
       // Connexion : le numéro doit correspondre à un compte existant.
-      if (ComptesFirestore.actif) {
+      final enLigne = await _comptesEnLigne();
+      if (!enLigne && firebasePrevu) return Left(_horsLigne);
+      if (enLigne) {
         try {
           if (!await ComptesFirestore.telephoneInscrit(phoneNumber)) {
             return Left(ApiException(
@@ -242,6 +267,7 @@ class AuthApiService {
           }
         } catch (e) {
           AppLogger.error('Recherche du compte impossible', error: e);
+          return Left(_horsLigne);
         }
       }
       return Right(DonneesDemo.codeEnvoye(phoneNumber));

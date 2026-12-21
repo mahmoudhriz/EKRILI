@@ -23,6 +23,11 @@ enum EtatFirebase {
   horsLigne,
 }
 
+/// Firebase est-il prévu sur cette plateforme (Android avec FIREBASE=true) ?
+/// Sinon l'application tourne en mémoire, c'est voulu (web, tests).
+bool get firebasePrevu =>
+    EnvConfig.firebaseActif && DefaultFirebaseOptions.currentPlatform != null;
+
 /// État lu par l'écran d'accueil pour afficher le bandeau « Hors ligne ».
 final ValueNotifier<EtatFirebase> etatFirebase =
     ValueNotifier(EtatFirebase.desactive);

@@ -105,6 +105,27 @@ void main() {
       expect(r.statut, StatutReservation.annulee);
       expect(store.creneauLibre(ninebot, demain, Creneau.journee), isTrue);
     });
+
+    test('le loueur clôture une location en cours', () {
+      final r = reserver(Creneau.journee);
+      expect(() => store.cloturer(r.id), throwsA(isA<ErreurMetier>()),
+          reason: 'rien à clôturer avant la remise');
+      store.accepter(r.id);
+      store.enregistrerRemise(
+        r.id,
+        EtatDesLieux(
+          photos: 4,
+          cinVerifiee: true,
+          especesRecues: true,
+          date: DateTime.now(),
+        ),
+      );
+      store.signerContrat(r.id);
+      store.cloturer(r.id);
+      expect(r.statut, StatutReservation.terminee);
+      expect(r.contrat, isNotNull, reason: 'le contrat reste consultable');
+      expect(store.creneauLibre(ninebot, demain, Creneau.journee), isTrue);
+    });
   });
 
   group('Séquence 4 : remise, contrat et retour', () {
@@ -326,6 +347,39 @@ void main() {
     expect(store.nonLus, greaterThan(0));
     store.marquerMessagesLus();
     expect(store.nonLus, 0);
+  });
+
+  test('un créneau déjà commencé ne se réserve plus', () {
+    final ajd = DateTime.now();
+    final aujourdHui = DateTime(ajd.year, ajd.month, ajd.day);
+    store.horloge = () => aujourdHui.add(const Duration(hours: 15));
+    final ouvert = store.publier(
+      nom: 'Vélo test',
+      type: TypeVehicule.velo,
+      prixDemiJournee: 10,
+      prixJournee: 18,
+      caution: 100,
+      quartier: 'Ariana',
+      adresseExacte: '3 rue de Rome',
+      joursDisponibles: {1, 2, 3, 4, 5, 6, 7},
+    );
+    expect(store.creneauLibre(ouvert, aujourdHui, Creneau.matin), isFalse);
+    expect(store.creneauLibre(ouvert, aujourdHui, Creneau.apresMidi), isFalse);
+    expect(store.creneauLibre(ouvert, aujourdHui, Creneau.journee), isFalse);
+    expect(
+      () => store.demanderReservation(
+        vehicule: ouvert,
+        jour: aujourdHui,
+        creneau: Creneau.apresMidi,
+        clientNom: 'Salma',
+        clientTelephone: '',
+      ),
+      throwsA(isA<ErreurMetier>()),
+    );
+    // À 11 h, l'après-midi du jour reste réservable.
+    store.horloge = () => aujourdHui.add(const Duration(hours: 11));
+    expect(store.creneauLibre(ouvert, aujourdHui, Creneau.apresMidi), isTrue);
+    expect(store.creneauLibre(ouvert, aujourdHui, Creneau.matin), isFalse);
   });
 
   test('après déconnexion, plus rien de l’ancien compte', () {

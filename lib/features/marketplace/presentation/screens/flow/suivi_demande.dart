@@ -99,6 +99,26 @@ class BookingSentScreen extends StatelessWidget {
                   icon: Icons.calendar_month_outlined,
                   onPressed: () => context.go(MarketplacePaths.reservations),
                 ),
+              // Contrat : projet dès l'acceptation, signé après la remise.
+              if (r.statut == StatutReservation.acceptee ||
+                  r.statut == StatutReservation.enCours ||
+                  r.statut == StatutReservation.terminee)
+                TextButton.icon(
+                  onPressed: () => afficherContrat(context, r),
+                  icon: const Icon(Icons.description_outlined, size: 18),
+                  label: Text(
+                    r.contrat == null
+                        ? 'Voir le projet de contrat'
+                        : 'Voir le contrat signé',
+                  ),
+                ),
+              if (r.statut == StatutReservation.enCours)
+                PrototypePrimaryButton(
+                  label: 'Ouvrir la location en cours',
+                  icon: Icons.electric_scooter,
+                  onPressed: () =>
+                      context.push(MarketplacePaths.active, extra: r),
+                ),
               if (annulable)
                 TextButton(
                   onPressed: () => _annuler(context),
