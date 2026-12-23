@@ -22,12 +22,12 @@ Projet mobile SUP'COM 2026/2027 · Encadrante : Dr. Maroua Nouioua
 ### Côté client
 - **Explorer** les véhicules sur la carte et dans la liste (annonces publiées comprises). Le prix est affiché sur chaque repère, en violet pour les magasins. En paysage (tablette, BlueStacks), la liste s'affiche à droite de la carte.
 - **Filtrer** par type (trottinettes, vélos électriques, magasins) et par date : seuls les véhicules ouverts ce jour-là apparaissent.
-- **Réserver un créneau** sur 7 jours. Un créneau déjà pris est grisé (« Déjà réservé »), un jour fermé par le loueur est marqué « Fermé ».
-- **Suivre sa demande** : en attente, acceptée (l'adresse exacte s'affiche), refusée (avec le motif), annulée.
+- **Réserver un créneau** sur 7 jours. Un créneau déjà pris est grisé (« Déjà réservé »), un créneau déjà commencé n'est plus proposé, un jour fermé par le loueur est marqué « Fermé ».
+- **Suivre sa demande** : en attente, acceptée (l'adresse exacte et le projet de contrat s'affichent), refusée (avec le motif), annulée.
 - **Mes réservations** et **Messages** : chaque changement de statut envoie un message.
 - **Annuler** une demande, avec confirmation.
 - **Appeler le loueur** (ouvre le téléphone) et **signaler un problème** pendant la location (panne, crevaison, accident…), enregistré dans Firestore.
-- **Rendre le véhicule et noter** le loueur.
+- **Rendre le véhicule, noter le loueur et clôturer** la location, après une confirmation (véhicule rendu, caution récupérée).
 - Un **bandeau « Hors ligne »** s'affiche si Firebase ne répond pas, et une demande n'est jamais gardée sur le seul téléphone : elle part au loueur ou un message d'erreur s'affiche.
 
 ### Côté loueur (particulier ou magasin)
@@ -35,7 +35,8 @@ Projet mobile SUP'COM 2026/2027 · Encadrante : Dr. Maroua Nouioua
 - **Retirer une annonce** de la carte.
 - **Espace loueur** : accepter une demande, ou la refuser avec un motif obligatoire.
 - **Remise du véhicule** : vérification des 4 faces, check-list de sécurité, contrôle de la CIN, espèces reçues.
-- **Contrat** : contrat complet lisible, code SMS, signature au doigt ; il reste consultable dans « Mes réservations ».
+- **Remise et contrat** : le contrat n'est signé qu'à la remise (code SMS, signature au doigt) ; avant, le client lit le projet de contrat. Le contrat signé reste consultable par les deux.
+- **Clôturer la location** après une confirmation : véhicule rendu dans le même état, caution rendue. Le client est prévenu.
 - Chaque action (accepter, refuser, remise, contrat, retour) attend l'enregistrement en ligne : en cas d'échec, l'écran revient en arrière et affiche l'erreur.
 
 ### Comptes
@@ -90,7 +91,7 @@ Sans Internet, ou sur la version web, l'application continue en mémoire : elle 
 
 ### Lancer les tests
 ```bash
-flutter test           # 37 tests : règles de réservation, enregistrement en ligne, synchronisation, mode démo, mise en page de l'accueil (portrait et paysage)
+flutter test           # 39 tests : règles de réservation, enregistrement en ligne, synchronisation, mode démo, mise en page de l'accueil (portrait et paysage)
 flutter analyze
 ```
 
